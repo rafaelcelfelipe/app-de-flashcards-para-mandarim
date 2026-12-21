@@ -1,1 +1,9 @@
-# app-de-flashcards-para-mandarim
+# App de flashcards para mandarim
+
+Um app de flashcards para aprender mandarim. É um arquivo só (`index.html`), sem instalação: basta abrir no navegador.
+
+- **Repetição espaçada no estilo Anki (SM-2):** você avalia cada card com Errei, Difícil, Bom ou Fácil, e o app agenda a próxima revisão.
+- **Cada palavra vira dois cards:** Mandarim → PT e PT → Mandarim. Os dois lados da mesma palavra não aparecem no mesmo dia.
+- **Hanzi opcional:** dá para estudar só o pinyin e a pronúncia. Digite o pinyin com números (`ni3 hao3` → `nǐ hǎo`).
+- **Legenda dos tons**, adição em lote (colando de uma planilha) e uma tela com o status e a próxima revisão de cada card.
+- **Progresso salvo no navegador (localStorage)**, com botão de copiar e restaurar o backup.

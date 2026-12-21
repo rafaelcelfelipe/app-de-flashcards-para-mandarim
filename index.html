@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flashcards de mandarim</title>
+<meta name="claude:search" content="App de flashcards para aprender mandarim com repetição espaçada no estilo Anki. Cada palavra vira dois cards, mandarim para português e português para mandarim; o hanzi é opcional, então dá para estudar só pinyin e pronúncia. Tem legenda dos quatro tons e do tom neutro, adição em lote e uma tela que lista cada card com status (novo, aprendendo, revisão, reaprendendo) e a data da próxima revisão. Visual em vermelho chinês sobre branco.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#161012);
+  --ink:light-dark(#1d1416,#f4ecea);
+  --soft:light-dark(#6d5d60,#b9a8aa);
+  --line:light-dark(#eadfdf,#3a2b2e);
+  --panel:light-dark(#fbf6f5,#21181a);
+  --red:light-dark(#c8102e,#ff5c6c);
+  --redbg:light-dark(#c8102e,#8f0f22);
+  --jade:light-dark(#0f7b6c,#3fc4ae);
+  --gold:light-dark(#b07a00,#f2c14e);
+  --blue:light-dark(#2457c5,#7fa6ff);
+  --hz:"Noto Serif SC","Songti SC","SimSun",serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+textarea{resize:vertical;min-height:90px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:8px 16px;font-weight:600}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+:root:not([data-theme=light]) button.pri{color:light-dark(#fff,#1d1416)}
+button.ghost{background:none;border-color:transparent;color:var(--soft)}
+button:disabled{opacity:.45;cursor:default}
+
+header{background:var(--redbg);color:#fff}
+.bar{max-width:1100px;margin:auto;padding:14px 16px 0;display:flex;flex-wrap:wrap;align-items:end;gap:8px 24px;justify-content:space-between}
+h1{margin:0 0 12px;font:700 26px/1.1 var(--hz);display:flex;gap:12px;align-items:baseline}
+h1 small{font:500 15px Inter,sans-serif;opacity:.85}
+nav{display:flex;gap:4px}
+nav a{color:#fff;text-decoration:none;padding:10px 16px;border-radius:10px 10px 0 0;font-weight:600;opacity:.85;min-height:44px}
+nav a[aria-current]{background:var(--bg);color:var(--ink);opacity:1}
+main{max-width:1100px;margin:auto;padding:24px 16px 64px}
+section[hidden]{display:none}
+h2{font:700 30px/1.1 Inter,sans-serif;margin:0 0 6px;letter-spacing:-.01em}
+.sub{color:var(--soft);margin:0 0 20px}
+
+/* estudo */
+.counts{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:14px}
+.counts b{font-size:22px;margin-right:4px}
+.c-new b{color:var(--blue)}.c-lrn b{color:var(--red)}.c-rev b{color:var(--jade)}
+.counts .sp{flex:1}
+.card{border:1px solid var(--line);border-radius:20px;background:var(--panel);min-height:min(58vh,520px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:52px 20px 32px;position:relative}
+.tag{position:absolute;top:14px;left:16px;display:flex;gap:6px;flex-wrap:wrap}
+.tag span{font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;border:1px solid currentColor}
+.tag .side{color:var(--soft)}
+.ask{color:var(--soft);font-size:15px;margin-bottom:6px}
+.front{font:700 clamp(64px,14vw,132px)/1.15 var(--hz)}
+.front.py{font:600 clamp(44px,9vw,88px)/1.15 Inter,sans-serif;color:var(--red)}
+.front.pt{font:600 clamp(28px,5vw,44px)/1.2 Inter,sans-serif}
+.ans{margin-top:18px;border-top:1px solid var(--line);padding-top:18px;width:min(100%,560px)}
+.ans .hzb{font:700 56px/1.2 var(--hz)}
+.ans .py{font-size:28px;color:var(--red);font-weight:600}
+.ans .pt{font-size:22px;margin-top:4px}
+.ans .ex{color:var(--soft);margin-top:12px;font-size:17px}
+.ans .ex span{font-family:var(--hz)}
+.say{margin-top:12px}
+.grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.grades button{display:flex;flex-direction:column;align-items:center;padding:10px 6px;min-height:64px}
+.grades small{font-weight:500;color:var(--soft)}
+.g0{border-color:var(--red)!important;color:var(--red)}.g1{color:var(--gold)}.g2{color:var(--jade)}.g3{color:var(--blue)}
+.reveal{width:100%;margin-top:16px;min-height:64px;font-size:18px}
+.keys{color:var(--soft);font-size:13px;text-align:center;margin-top:10px}
+.done{font:700 34px/1.2 Inter,sans-serif}
+.done-hz{font:700 96px/1 var(--hz);color:var(--red);margin-bottom:10px}
+
+/* legenda dos tons */
+.tl{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.tl li{display:grid;grid-template-columns:30px 48px 104px minmax(0,1fr);gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.tl li:last-child{border:0}
+.tl b{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;font-size:14px}
+:root:not([data-theme=light]) .tl b{color:light-dark(#fff,#1d1416)}
+.tl svg{width:48px;height:30px;overflow:visible}
+.tl svg .g{stroke:var(--line);stroke-width:1}
+.tl svg .c{stroke:var(--red);stroke-width:3.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.tl svg circle{fill:var(--red)}
+.tl .tm{font-size:22px;font-weight:600;color:var(--red);line-height:1.1}
+.tl .tm i{display:block;font:500 15px var(--hz);color:var(--soft);font-style:normal}
+.tl p{margin:0;font-size:14px;line-height:1.4}
+.tl p small{color:var(--soft)}
+.tips{font-size:13px;color:var(--soft);margin:10px 0 0;padding-left:18px}
+details.leg{margin-top:20px;border:1px solid var(--line);border-radius:16px;padding:0 18px}
+details.leg[open]{padding-bottom:14px}
+
+/* formulários */
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:28px}
+@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.col{display:grid;gap:20px;align-content:start}
+form label{display:block;font-weight:600;margin:14px 0 6px}
+form label span{font-weight:400;color:var(--soft)}
+#f-hz{font:700 30px/1.2 var(--hz)}
+#f-py{font-size:20px}
+.pv{font-size:15px;color:var(--red);font-weight:600;min-height:22px;margin-top:4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center}
+.msg{font-weight:600;color:var(--jade)}.msg.err{color:var(--red)}
+.box{border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--panel)}
+.box h3{margin:0 0 4px;font-size:18px}
+.both{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.both div{flex:1 1 180px;border:1px dashed var(--line);border-radius:12px;padding:10px 14px;font-size:14px;color:var(--soft)}
+.both b{display:block;color:var(--ink)}
+code{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere}
+
+/* lista */
+.dist{display:flex;height:40px;border-radius:10px;overflow:hidden;margin:6px 0 8px;background:var(--line)}
+.dist div{display:flex;align-items:center;padding:0 10px;color:#fff;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft);margin-bottom:20px}
+.legend b{color:var(--ink)}
+.tools{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media(max-width:760px){.tools{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tools input{grid-column:1/-1}}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;color:var(--soft);font-weight:600;padding:8px;border-bottom:2px solid var(--line)}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.hz{font:700 26px/1.2 var(--hz);white-space:nowrap}
+td.py{color:var(--red);font-weight:600;white-space:nowrap}
+td.sd{font-size:14px;white-space:nowrap}
+.st{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;color:#fff;white-space:nowrap}
+.s-new{background:var(--blue)}.s-learning{background:var(--red)}.s-relearning{background:var(--gold)}.s-young{background:var(--jade)}.s-mature{background:light-dark(#0a4f45,#1f8f7c)}
+.when small{display:block;color:var(--soft);font-size:13px}
+.late{color:var(--red);font-weight:600}
+.acts{white-space:nowrap}
+.acts button{min-height:36px;padding:4px 10px;font-size:14px}
+.empty{color:var(--soft);padding:24px 0}
+details{margin-top:28px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.note{font-size:13px;color:var(--soft)}
+@media(max-width:600px){
+  table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
+  .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}
+  .stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft);font:500 13px Inter,sans-serif}
+  .stack td:empty{display:none}
+  h2{font-size:26px}.grades button{font-size:14px}
+}
+@media(prefers-reduced-motion:no-preference){.card{transition:border-color .2s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>汉字卡 <small>Flashcards de mandarim</small></h1>
+    <nav>
+      <a href="#estudar" data-v="estudar">Estudar</a>
+      <a href="#adicionar" data-v="adicionar">Adicionar</a>
+      <a href="#cards" data-v="cards">Meus cards</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ESTUDAR -->
+  <section id="v-estudar">
+    <div class="counts">
+      <span class="c-new"><b id="n-new">0</b>novos</span>
+      <span class="c-lrn"><b id="n-lrn">0</b>aprendendo</span>
+      <span class="c-rev"><b id="n-rev">0</b>revisões</span>
+      <span class="sp"></span>
+      <button class="ghost" id="undo" disabled>Desfazer</button>
+    </div>
+    <div id="stage"></div>
+    <details class="leg">
+      <summary>Legenda dos tons</summary>
+      <div id="tones-study"></div>
+    </details>
+  </section>
+
+  <!-- ADICIONAR -->
+  <section id="v-adicionar" hidden>
+    <h2 id="form-title">Nova palavra</h2>
+    <p class="sub">Cada palavra vira dois cards: um de mandarim para português e outro de português para mandarim. O hanzi é opcional.</p>
+    <div class="grid2">
+      <form id="form" autocomplete="off">
+        <input type="hidden" id="f-id">
+        <label for="f-py">Pinyin</label>
+        <input id="f-py" placeholder="ni3 hao3" autocapitalize="off" spellcheck="false">
+        <div class="pv" id="f-pv" aria-live="polite"></div>
+        <label for="f-pt">Significado em português</label>
+        <input id="f-pt" required placeholder="olá">
+        <label for="f-hz">Hanzi <span>(opcional)</span></label>
+        <input id="f-hz" placeholder="你好" lang="zh">
+        <label for="f-ex">Frase de exemplo <span>(opcional)</span></label>
+        <input id="f-ex" placeholder="ni3 hao3 ma5? — Tudo bem?">
+        <div class="both">
+          <div><b>Card 1 · Mandarim → PT</b>Mostra o hanzi (ou o pinyin, se não tiver hanzi) e você responde o significado.</div>
+          <div><b>Card 2 · PT → Mandarim</b>Mostra o português e você fala a palavra em mandarim, com o tom certo.</div>
+        </div>
+        <div class="row">
+          <button class="pri" type="submit" id="f-save">Adicionar palavra</button>
+          <button type="button" class="ghost" id="f-cancel" hidden>Cancelar edição</button>
+          <span class="msg" id="f-msg" role="status"></span>
+        </div>
+      </form>
+      <div class="col">
+        <div class="box">
+          <h3>Legenda dos tons</h3>
+          <p class="note" style="margin:0">Digite o número do tom logo depois da sílaba. Ele vira o acento ao salvar.</p>
+          <div id="tones-add">
+            <ol class="tl">
+              <li><b>1</b><svg viewBox="0 0 40 24" aria-hidden="true"><line class="g" x1="0" y1="24" x2="40" y2="24"/><polyline class="c" points="4,3 36,3"/></svg><span class="tm">ma1 → mā<i>妈 mãe</i></span><p>Alto e reto, sustentado.<br><small>Como cantar uma nota aguda.</small></p></li>
+              <li><b>2</b><svg viewBox="0 0 40 24" aria-hidden="true"><line class="g" x1="0" y1="24" x2="40" y2="24"/><polyline class="c" points="4,13 36,3"/></svg><span class="tm">ma2 → má<i>麻 cânhamo</i></span><p>Sobe, do meio para o alto.<br><small>Como perguntar “Hã?”.</small></p></li>
+              <li><b>3</b><svg viewBox="0 0 40 24" aria-hidden="true"><line class="g" x1="0" y1="24" x2="40" y2="24"/><polyline class="c" points="4,16 18,22 36,7"/></svg><span class="tm">ma3 → mǎ<i>马 cavalo</i></span><p>Desce até o grave e volta a subir.<br><small>Na fala rápida, fica só grave.</small></p></li>
+              <li><b>4</b><svg viewBox="0 0 40 24" aria-hidden="true"><line class="g" x1="0" y1="24" x2="40" y2="24"/><polyline class="c" points="4,3 36,22"/></svg><span class="tm">ma4 → mà<i>骂 xingar</i></span><p>Cai forte, do alto ao grave.<br><small>Como uma ordem: “Não!”.</small></p></li>
+              <li><b>5</b><svg viewBox="0 0 40 24" aria-hidden="true"><line class="g" x1="0" y1="24" x2="40" y2="24"/><circle cx="20" cy="17" r="3.5"/></svg><span class="tm">ma5 → ma<i>吗 partícula</i></span><p>Neutro: curto e leve, sem acento.<br><small>Também pode usar 0.</small></p></li>
+            </ol>
+            <ul class="tips">
+              <li>Para ü, digite <code>v</code> ou <code>u:</code>. Exemplo: <code>lv4</code> → lǜ.</li>
+              <li>Dois 3º tons seguidos: o primeiro vira 2º. <code>ni3 hao3</code> soa como “ní hǎo”.</li>
+              <li>不 bù vira bú antes de 4º tom (bú shì). O número um, yī, também muda conforme o tom seguinte.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="box">
+          <h3>Adicionar várias de uma vez</h3>
+          <p class="note">Uma palavra por linha: <code>pinyin ; significado</code> ou <code>hanzi ; pinyin ; significado ; exemplo</code>. Para deixar sem hanzi no formato completo, deixe o primeiro campo vazio: <code>; ni3 hao3 ; olá</code>. Aceita tab ou <code>|</code> como separador (dá para colar de uma planilha).</p>
+          <textarea id="bulk" rows="6" placeholder="xie4 xie5 ; obrigado&#10;再见 ; zai4 jian4 ; tchau" lang="zh"></textarea>
+          <div class="row">
+            <button id="bulk-go" type="button">Adicionar lista</button>
+            <span class="msg" id="bulk-msg" role="status"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CARDS -->
+  <section id="v-cards" hidden>
+    <h2 id="cards-title">Meus cards</h2>
+    <p class="sub" id="cards-sub"></p>
+    <div class="dist" id="dist"></div>
+    <div class="legend" id="legend"></div>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Buscar hanzi, pinyin ou significado" aria-label="Buscar">
+      <select id="flt" aria-label="Filtrar por status">
+        <option value="">Todos os status</option>
+        <option value="due">Para revisar hoje</option>
+        <option value="new">Novo</option>
+        <option value="learning">Aprendendo</option>
+        <option value="relearning">Reaprendendo</option>
+        <option value="young">Revisão (jovem)</option>
+        <option value="mature">Revisão (madura)</option>
+      </select>
+      <select id="side" aria-label="Filtrar por lado">
+        <option value="">Os dois lados</option>
+        <option value="zh">Mandarim → PT</option>
+        <option value="pt">PT → Mandarim</option>
+      </select>
+      <select id="srt" aria-label="Ordenar">
+        <option value="due">Próxima revisão</option>
+        <option value="added">Mais recentes</option>
+        <option value="lapses">Mais erros</option>
+        <option value="py">Pinyin</option>
+      </select>
+    </div>
+    <div id="tbl"></div>
+
+    <details>
+      <summary>Configurações e backup</summary>
+      <div class="grid2" style="margin-top:12px">
+        <div class="box">
+          <h3>Limite diário</h3>
+          <label class="note" for="lim">Cards novos por dia</label>
+          <input id="lim" type="number" min="0" max="200" style="max-width:140px">
+          <p class="note">Cada palavra tem 2 cards, e o segundo lado só aparece no dia seguinte ao primeiro, para não ficar fácil demais. 15 cards novos por dia ≈ 7 palavras novas por dia.</p>
+        </div>
+        <div class="box">
+          <h3>Backup</h3>
+          <p class="note">O progresso fica salvo neste navegador. Copie o backup de vez em quando para não perder se limpar os dados do navegador ou trocar de aparelho.</p>
+          <div class="row" style="margin-top:6px">
+            <button id="exp" type="button">Copiar backup</button>
+            <span class="msg" id="exp-msg" role="status"></span>
+          </div>
+          <label class="note" for="imp" style="margin-top:12px;display:block">Restaurar: cole o backup aqui</label>
+          <textarea id="imp" rows="3"></textarea>
+          <div class="row">
+            <button id="imp-go" type="button">Restaurar backup</button>
+            <span class="msg" id="imp-msg" role="status"></span>
+          </div>
+        </div>
+      </div>
+    </details>
+  </section>
+</main>
+
+<script>
+{
+/* ================= Armazenamento =================
+   db.notes: as palavras (hanzi opcional, pinyin, significado, exemplo)
+   db.cards: dois por palavra — dir 'zh' (mandarim → PT) e dir 'pt' (PT → mandarim) */
+const KEY = 'mandarim-srs-v1';
+const MIN = 60e3, DAY = 864e5;
+const LEARN_STEPS = [1, 10];   // minutos (cards novos)
+const RELEARN_STEPS = [10];    // minutos (depois de errar uma revisão)
+const MATURE = 21;             // dias para considerar "madura"
+const SIDE = {zh: 'Mandarim → PT', pt: 'PT → Mandarim'};
+
+const SAMPLE = [
+  ['你好','nǐ hǎo','olá','你好，我叫安娜。 — Olá, meu nome é Ana.'],
+  ['谢谢','xièxie','obrigado','谢谢你！ — Obrigado!'],
+  ['我','wǒ','eu',''],
+  ['你','nǐ','você',''],
+  ['是','shì','ser / estar','我是巴西人。 — Eu sou brasileiro.'],
+  ['不','bù','não',''],
+  ['水','shuǐ','água','我要水。 — Eu quero água.'],
+  ['吃','chī','comer','你吃饭了吗？ — Você já comeu?'],
+  ['中国','Zhōngguó','China',''],
+  ['朋友','péngyou','amigo','他是我的朋友。 — Ele é meu amigo.'],
+];
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const mkCard = (note, dir, added) => ({id: uid(), note, dir, state: 'new', step: 0, ivl: 0, ease: 2.5, due: 0, reps: 0, lapses: 0, added, last: 0});
+
+let db, NOTE = new Map();
+let storageOk = true;
+function index() { NOTE = new Map(db.notes.map(n => [n.id, n])); }
+function addNote(hz, py, pt, ex, t = Date.now()) {
+  const n = {id: uid(), hz, py, pt, ex, added: t};
+  db.notes.push(n);
+  db.cards.push(mkCard(n.id, 'zh', t), mkCard(n.id, 'pt', t));
+  NOTE.set(n.id, n);
+  return n;
+}
+// Formato antigo (1 card por palavra, com o texto no card) → notas + 2 cards. O progresso vai para o lado que era estudado.
+function migrate(d) {
+  if (Array.isArray(d.notes)) return d;
+  const studied = d.dir === 'pt' ? 'pt' : 'zh';
+  const notes = [], cards = [];
+  for (const c of d.cards) {
+    notes.push({id: c.id, hz: c.hz || '', py: c.py || '', pt: c.pt || '', ex: c.ex || '', added: c.added});
+    const {hz, py, pt, ex, ...srs} = c;
+    cards.push({...srs, id: c.id + '-' + studied, note: c.id, dir: studied});
+    const other = studied === 'zh' ? 'pt' : 'zh';
+    cards.push({...mkCard(c.id, other, c.added), id: c.id + '-' + other});
+  }
+  return {v: 2, notes, cards, newPerDay: d.newPerDay ?? 15, log: d.log || {}, sample: d.sample};
+}
+function load() {
+  db = null;
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) db = JSON.parse(raw);
+  } catch (e) { storageOk = false; }
+  if (db && Array.isArray(db.cards)) db = migrate(db);
+  else {
+    db = {v: 2, notes: [], cards: [], newPerDay: 15, log: {}, sample: true};
+    index();
+    const t = Date.now();
+    SAMPLE.forEach((s, i) => addNote(...s, t + i));
+  }
+  db.log ||= {}; db.newPerDay ??= 15; db.v = 2;
+  index();
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); storageOk = true; }
+  catch (e) { storageOk = false; }
+}
+const N = c => NOTE.get(c.note) || {hz: '', py: '', pt: '', ex: ''};
+
+/* ================= Datas ================= */
+const sod = (t = Date.now()) => new Date(t).setHours(0, 0, 0, 0);
+const dayKey = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const endOfToday = () => sod() + DAY - 1;
+const wd = ['dom','seg','ter','qua','qui','sex','sáb'];
+const fmtDate = t => { const d = new Date(t); return `${wd[d.getDay()]}, ${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`; };
+const fmtTime = t => { const d = new Date(t); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); };
+function span(ms) {
+  const m = Math.round(ms / MIN);
+  if (m < 60) return Math.max(1, m) + ' min';
+  const h = Math.round(m / 60);
+  if (h < 24) return h + ' h';
+  const d = Math.round(ms / DAY);
+  if (d < 31) return d + ' d';
+  if (d < 365) return (d / 30).toFixed(1).replace('.0', '').replace('.', ',') + ' meses';
+  return (d / 365).toFixed(1).replace('.0', '').replace('.', ',') + ' anos';
+}
+const days = n => n === 1 ? '1 dia' : n < 31 ? n + ' dias' : span(n * DAY);
+
+/* ================= Repetição espaçada (estilo Anki / SM-2) =================
+   Novo → Aprendendo (passos de 1 e 10 min) → Revisão (intervalos em dias × facilidade)
+   Errou uma revisão → Reaprendendo (10 min) e o intervalo cai para 20%.            */
+function schedule(card, g, now = Date.now()) {
+  const c = {...card};
+  const grad = ivl => { c.state = 'review'; c.step = 0; c.ivl = ivl; c.due = sod(now) + ivl * DAY; };
+  if (c.state === 'new') { c.state = 'learning'; c.step = 0; }
+  if (c.state === 'learning' || c.state === 'relearning') {
+    const steps = c.state === 'learning' ? LEARN_STEPS : RELEARN_STEPS;
+    const base = c.state === 'learning' ? 1 : Math.max(1, c.ivl);
+    if (g === 0) { c.step = 0; c.due = now + steps[0] * MIN; }
+    else if (g === 1) {
+      const m = c.step === 0 && steps.length > 1 ? (steps[0] + steps[1]) / 2 : steps[c.step] * 1.5;
+      c.due = now + m * MIN;
+    }
+    else if (g === 2) {
+      c.step++;
+      if (c.step >= steps.length) grad(base); else c.due = now + steps[c.step] * MIN;
+    }
+    else grad(c.state === 'learning' ? 4 : base + 1);
+  } else {
+    const late = Math.max(0, Math.floor((sod(now) - c.due) / DAY));
+    if (g === 0) {
+      c.lapses++; c.ease = Math.max(1.3, c.ease - 0.2);
+      c.ivl = Math.max(1, Math.round(c.ivl * 0.2));
+      c.state = 'relearning'; c.step = 0; c.due = now + RELEARN_STEPS[0] * MIN;
+    } else {
+      const hard = Math.max(c.ivl + 1, Math.round(c.ivl * 1.2));
+      const good = Math.max(hard + 1, Math.round((c.ivl + late / 2) * c.ease));
+      const easy = Math.max(good + 1, Math.round((c.ivl + late) * c.ease * 1.3));
+      if (g === 1) c.ease = Math.max(1.3, c.ease - 0.15);
+      if (g === 3) c.ease += 0.15;
+      grad(Math.min(36500, [0, hard, good, easy][g]));
+    }
+  }
+  return c;
+}
+const label = (card, g, now) => { const c = schedule(card, g, now); return c.state === 'review' ? span(c.ivl * DAY) : span(c.due - now); };
+
+function statusOf(c) {
+  if (c.state === 'review') return c.ivl >= MATURE ? 'mature' : 'young';
+  return c.state;
+}
+const ST = {new: 'Novo', learning: 'Aprendendo', relearning: 'Reaprendendo', young: 'Revisão (jovem)', mature: 'Revisão (madura)'};
+
+/* ================= Fila de estudo =================
+   Os dois lados de uma palavra não aparecem no mesmo dia (como os "irmãos" do Anki):
+   se um lado já foi estudado hoje, o outro (novo ou revisão) fica para amanhã. */
+const newToday = () => db.log[dayKey()] || 0;
+const byNewOrder = (a, b) => (a.added - b.added) || (a.dir === 'zh' ? -1 : 1);
+function touchedToday(now) {
+  const t = sod(now), s = new Map();
+  db.cards.forEach(c => { if (c.last >= t) s.set(c.note, c.id); });
+  return s;
+}
+// Quando cada card novo deve aparecer (0 = hoje, 1 = amanhã...)
+function newPlan(now = Date.now()) {
+  const touched = touchedToday(now);
+  const plan = new Map(), daysUsed = [];
+  let cap = [Math.max(0, db.newPerDay - newToday())];
+  const list = db.cards.filter(c => c.state === 'new').sort(byNewOrder);
+  if (!db.newPerDay) return plan;
+  for (const c of list) {
+    let d = 0;
+    for (;; d++) {
+      cap[d] ??= db.newPerDay; daysUsed[d] ||= new Set();
+      const blocked = daysUsed[d].has(c.note) || (d === 0 && touched.has(c.note) && touched.get(c.note) !== c.id);
+      if (cap[d] > 0 && !blocked) break;
+    }
+    cap[d]--; daysUsed[d].add(c.note); plan.set(c.id, d);
+  }
+  return plan;
+}
+function queue(now = Date.now()) {
+  const touched = touchedToday(now);
+  const sib = c => touched.has(c.note) && touched.get(c.note) !== c.id;
+  const lrn = db.cards.filter(c => c.state === 'learning' || c.state === 'relearning');
+  const lrnNow = lrn.filter(c => c.due <= now).sort((a, b) => a.due - b.due);
+  const rev = db.cards.filter(c => c.state === 'review' && c.due <= endOfToday() && !sib(c)).sort((a, b) => a.due - b.due);
+  const plan = newPlan(now);
+  const nw = db.cards.filter(c => c.state === 'new' && plan.get(c.id) === 0 && !sib(c)).sort(byNewOrder);
+  const ahead = lrn.filter(c => c.due > now && c.due <= now + 20 * MIN).sort((a, b) => a.due - b.due);
+  // revisões e novos intercalados (a cada 3 revisões, 1 novo)
+  const mix = []; let r = 0, n = 0;
+  while (r < rev.length || n < nw.length) {
+    for (let k = 0; k < 3 && r < rev.length; k++) mix.push(rev[r++]);
+    if (n < nw.length) mix.push(nw[n++]);
+  }
+  const next = lrnNow[0] || mix[0] || ahead[0] || null;
+  return {next, nNew: nw.length, nLrn: lrn.filter(c => c.due <= endOfToday()).length, nRev: rev.length, lrn, plan};
+}
+
+/* ================= Utilidades ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const MARKS = {a:'āáǎà',e:'ēéěè',i:'īíǐì',o:'ōóǒò',u:'ūúǔù','ü':'ǖǘǚǜ',A:'ĀÁǍÀ',E:'ĒÉĚÈ',I:'ĪÍǏÌ',O:'ŌÓǑÒ',U:'ŪÚǓÙ','Ü':'ǕǗǙǛ'};
+function tones(s) {
+  return String(s || '').replace(/([a-zA-ZüÜv:]+?)([0-5])(?![0-9])/g, (m, syl, t) => {
+    syl = syl.replace(/u:|v/g, 'ü').replace(/U:|V/g, 'Ü');
+    if (t === '5' || t === '0') return syl;
+    let i = syl.search(/[aeAE]/);
+    if (i < 0) i = syl.search(/o(?=u)|O(?=U)/i);
+    if (i < 0) for (let k = syl.length - 1; k >= 0; k--) if (MARKS[syl[k]]) { i = k; break; }
+    if (i < 0) return syl;
+    return syl.slice(0, i) + MARKS[syl[i]][t - 1] + syl.slice(i + 1);
+  });
+}
+const hasHz = s => /[\u3400-\u9fff]/.test(s);
+function speak(text) {
+  try {
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-CN'; u.rate = 0.85;
+    const vs = speechSynthesis.getVoices();
+    const v = vs.find(v => /^zh(-|_)CN/i.test(v.lang)) || vs.find(v => /^zh/i.test(v.lang));
+    if (v) u.voice = v;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch (e) {}
+}
+const canSpeak = 'speechSynthesis' in window;
+function flash(el, text, err) { el.textContent = text; el.classList.toggle('err', !!err); clearTimeout(el._t); el._t = setTimeout(() => el.textContent = '', 4000); }
+$('tones-study').innerHTML = $('tones-add').innerHTML;
+
+/* ================= Tela: Estudar ================= */
+let cur = null, shown = false, undoStack = [], timer = null;
+const STCOLOR = {new: 'blue', learning: 'red', relearning: 'gold', young: 'jade', mature: 'jade'};
+function renderStudy() {
+  const now = Date.now();
+  const q = queue(now);
+  $('n-new').textContent = q.nNew; $('n-lrn').textContent = q.nLrn; $('n-rev').textContent = q.nRev;
+  $('undo').disabled = !undoStack.length;
+  clearTimeout(timer);
+  const stage = $('stage');
+  if (!q.next) {
+    cur = null;
+    const pend = q.lrn.sort((a, b) => a.due - b.due)[0];
+    const nextRev = db.cards.filter(c => c.state === 'review').sort((a, b) => a.due - b.due)[0];
+    const newWaiting = db.cards.filter(c => c.state === 'new').length;
+    let info = '';
+    if (pend) { info = `Há ${q.lrn.length} card(s) em aprendizado. O próximo volta às ${fmtTime(pend.due)} (em ${span(pend.due - now)}).`; timer = setTimeout(renderStudy, Math.min(pend.due - now - 20 * MIN, 30 * 60e3) + 500); }
+    else if (nextRev) info = `Próxima revisão: ${fmtDate(nextRev.due)}.`;
+    if (newWaiting && !q.nNew) info += ` ${newWaiting} card(s) novo(s) ficam para os próximos dias.`;
+    stage.innerHTML = db.cards.length ? `
+      <div class="card"><div class="done-hz">好</div><div class="done">Tudo em dia por hoje!</div>
+      <p class="sub" style="margin-top:10px">${esc(info)}</p>
+      <div class="row" style="justify-content:center"><button type="button" class="pri" data-go="adicionar">Adicionar palavras</button><button type="button" data-go="cards">Ver meus cards</button></div></div>`
+      : `<div class="card"><div class="done-hz">空</div><div class="done">Nenhuma palavra ainda</div><p class="sub">Comece adicionando palavras que você quer aprender.</p><button type="button" class="pri" data-go="adicionar">Adicionar primeira palavra</button></div>`;
+    return;
+  }
+  if (!cur || cur.id !== q.next.id) { cur = q.next; shown = false; }
+  const c = cur, n = N(c), st = statusOf(c), zh = c.dir === 'zh';
+  const front = zh
+    ? (n.hz ? `<div class="front" lang="zh">${esc(n.hz)}</div>` : `<div class="front py">${esc(n.py)}</div>`)
+    : `<div class="front pt">${esc(n.pt)}</div>`;
+  const ask = zh ? 'O que significa?' : 'Como se diz em mandarim? Fale em voz alta, com o tom.';
+  const ex = n.ex ? `<div class="ex">${esc(n.ex).replace(/^([^—–]+)/, m => hasHz(m) ? `<span lang="zh">${m}</span>` : m)}</div>` : '';
+  const audio = canSpeak && n.hz ? `<button type="button" class="say ghost" id="say">Ouvir pronúncia (P)</button>` : '';
+  const ans = shown ? `<div class="ans">
+      ${zh ? (n.hz ? `<div class="py">${esc(n.py)}</div>` : '') + `<div class="pt">${esc(n.pt)}</div>`
+           : (n.hz ? `<div class="hzb" lang="zh">${esc(n.hz)}</div>` : '') + `<div class="py">${esc(n.py)}</div>`}
+      ${ex}${audio}
+    </div>` : '';
+  const names = ['Errei', 'Difícil', 'Bom', 'Fácil'];
+  const btns = shown
+    ? `<div class="grades">${names.map((nm, g) => `<button type="button" class="g${g}" data-g="${g}">${nm}<small>${label(c, g, now)}</small></button>`).join('')}</div>
+       <div class="keys">Atalhos: 1 Errei · 2 Difícil · 3 Bom · 4 Fácil · Ctrl+Z desfazer</div>`
+    : `<button type="button" class="pri reveal" id="reveal">Mostrar resposta</button><div class="keys">Atalho: espaço ou Enter</div>`;
+  stage.innerHTML = `<div class="card"><div class="tag"><span style="color:var(--${STCOLOR[st]})">${ST[st]}</span><span class="side">${SIDE[c.dir]}</span></div>
+    ${shown ? '' : `<div class="ask">${ask}</div>`}${front}${ans}</div>${btns}`;
+}
+function answer(g) {
+  if (!cur || !shown) return;
+  const i = db.cards.findIndex(c => c.id === cur.id); if (i < 0) return;
+  const before = db.cards[i];
+  undoStack.push({card: {...before}, wasNew: before.state === 'new', day: dayKey()});
+  if (undoStack.length > 30) undoStack.shift();
+  const now = Date.now();
+  const c = schedule(before, g, now);
+  c.reps++; c.last = now;
+  db.cards[i] = c;
+  if (before.state === 'new') db.log[dayKey()] = newToday() + 1;
+  save(); cur = null; renderStudy();
+}
+function undo() {
+  const u = undoStack.pop(); if (!u) return;
+  const i = db.cards.findIndex(c => c.id === u.card.id);
+  if (i >= 0) db.cards[i] = u.card;
+  if (u.wasNew && db.log[u.day]) db.log[u.day]--;
+  save(); cur = db.cards[i] || null; shown = true; renderStudy();
+}
+$('stage').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'reveal') { shown = true; renderStudy(); $('stage').querySelector('[data-g="2"]')?.focus({preventScroll: true}); }
+  else if (b.dataset.go) location.hash = b.dataset.go;
+  else if (b.id === 'say') speak(N(cur).hz);
+  else if (b.dataset.g) answer(+b.dataset.g);
+});
+$('undo').onclick = undo;
+document.addEventListener('keydown', e => {
+  if (view !== 'estudar' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); return; }
+  if (!cur) return;
+  if (!shown && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); shown = true; renderStudy(); return; }
+  if (shown && /^[1-4]$/.test(e.key)) { e.preventDefault(); answer(+e.key - 1); }
+  if (shown && (e.key === 'p' || e.key === 'P') && N(cur).hz) speak(N(cur).hz);
+});
+
+/* ================= Tela: Adicionar ================= */
+function resetForm() {
+  ['f-id', 'f-hz', 'f-py', 'f-pt', 'f-ex'].forEach(id => $(id).value = '');
+  $('f-pv').textContent = '';
+  $('form-title').textContent = 'Nova palavra'; $('f-save').textContent = 'Adicionar palavra'; $('f-cancel').hidden = true;
+}
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const hz = $('f-hz').value.trim(), py = tones($('f-py').value.trim()), pt = $('f-pt').value.trim(), ex = tones($('f-ex').value.trim());
+  if (!py && !hz) return flash($('f-msg'), 'Preencha o pinyin (ou o hanzi).', true);
+  if (!pt) return flash($('f-msg'), 'Preencha o significado.', true);
+  const id = $('f-id').value;
+  if (id) {
+    const n = NOTE.get(id);
+    if (n) Object.assign(n, {hz, py, pt, ex});
+    save(); resetForm(); location.hash = 'cards'; return;
+  }
+  const key = (hz || py).toLowerCase();
+  const dup = db.notes.some(n => (n.hz || n.py).toLowerCase() === key);
+  addNote(hz, py, pt, ex); save();
+  resetForm();
+  $('f-py').focus();
+  flash($('f-msg'), dup ? `Adicionado, mas atenção: ${hz || py} já existia.` : `${hz || py} adicionado (2 cards).`, dup);
+});
+$('f-py').addEventListener('input', e => { const v = e.target.value.trim(), t = tones(v); $('f-pv').textContent = t && t !== v ? '→ ' + t : ''; });
+$('f-py').addEventListener('blur', e => { e.target.value = tones(e.target.value); $('f-pv').textContent = ''; });
+$('f-ex').addEventListener('blur', e => { e.target.value = tones(e.target.value); });
+$('f-cancel').onclick = () => { resetForm(); location.hash = 'cards'; };
+$('bulk-go').onclick = () => {
+  const lines = $('bulk').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  let ok = 0, bad = 0; const t = Date.now();
+  lines.forEach((l, i) => {
+    const p = l.split(/\t|;|\|/).map(s => s.trim());
+    let hz = '', py = '', pt = '', ex = '';
+    if (p.length === 2) { if (hasHz(p[0])) [hz, pt] = p; else [py, pt] = p; }
+    else if (p.length === 3 && p[0] && !hasHz(p[0])) [py, pt, ex] = p;
+    else [hz, py, pt, ex] = p;
+    if ((!hz && !py) || !pt) { bad++; return; }
+    addNote(hz || '', tones(py || ''), pt, tones(ex || ''), t + i); ok++;
+  });
+  save();
+  if (ok) $('bulk').value = '';
+  flash($('bulk-msg'), `${ok} palavra(s) adicionada(s), ${ok * 2} cards` + (bad ? `. ${bad} linha(s) ignorada(s)` : ''), !ok);
+};
+
+/* ================= Tela: Meus cards ================= */
+const COLORS = {new: 'var(--blue)', learning: 'var(--red)', relearning: 'var(--gold)', young: 'var(--jade)', mature: 'light-dark(#0a4f45,#1f8f7c)'};
+function whenCell(c, now, plan) {
+  if (c.state === 'new') {
+    if (!db.newPerDay) return 'Pausado<small>limite diário em 0</small>';
+    const d = plan.get(c.id) ?? 0;
+    return `${d === 0 ? 'Hoje' : d === 1 ? 'Amanhã' : 'Em ' + d + ' dias'}<small>${d === 0 ? 'na fila de novos' : fmtDate(sod(now) + d * DAY)}</small>`;
+  }
+  if (c.state !== 'review') return c.due <= now ? `<span class="late">Agora</span><small>${fmtTime(c.due)}</small>` : `Hoje, ${fmtTime(c.due)}<small>em ${span(c.due - now)}</small>`;
+  const d = Math.round((c.due - sod(now)) / DAY);
+  const rel = d < 0 ? `<span class="late">Atrasado ${days(-d)}</span>` : d === 0 ? 'Hoje' : d === 1 ? 'Amanhã' : `Em ${days(d)}`;
+  return `${rel}<small>${fmtDate(c.due)}</small>`;
+}
+function renderCards() {
+  const now = Date.now();
+  const cnt = {new: 0, learning: 0, relearning: 0, young: 0, mature: 0};
+  db.cards.forEach(c => cnt[statusOf(c)]++);
+  const total = db.cards.length;
+  const q = queue(now);
+  $('cards-title').textContent = `Meus cards (${db.notes.length} palavras · ${total} cards)`;
+  $('cards-sub').textContent = total ? `Para hoje: ${q.nRev} revisões, ${q.nLrn} em aprendizado e ${q.nNew} novos.` + (db.sample ? ' As 10 primeiras palavras são exemplos para você começar; apague as que não quiser.' : '') : 'Nenhuma palavra ainda.';
+  if (!storageOk) $('cards-sub').textContent += ' Atenção: este navegador não está deixando salvar dados; o progresso se perde ao fechar.';
+  $('dist').innerHTML = Object.keys(cnt).filter(k => cnt[k]).map(k => `<div style="width:${cnt[k] / total * 100}%;background:${COLORS[k]}" title="${ST[k]}: ${cnt[k]}">${cnt[k]}</div>`).join('');
+  $('legend').innerHTML = Object.keys(cnt).map(k => `<span><b>${cnt[k]}</b> ${ST[k]}</span>`).join('');
+
+  const flt = $('flt').value, side = $('side').value, srt = $('srt').value;
+  const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const nt = norm($('q').value.trim());
+  const list = db.cards.filter(c => {
+    if (side && c.dir !== side) return false;
+    if (flt === 'due') { if (!(c.state !== 'new' && c.due <= endOfToday())) return false; }
+    else if (flt && statusOf(c) !== flt) return false;
+    const n = N(c);
+    return !nt || norm(n.hz + ' ' + n.py + ' ' + n.pt + ' ' + n.ex).includes(nt) || norm(n.py).replace(/\s/g, '').includes(nt.replace(/\s/g, ''));
+  });
+  const dueKey = c => c.state === 'new' ? 9e15 + (q.plan.get(c.id) ?? 0) * 1e13 + c.added : c.due;
+  list.sort(srt === 'added' ? (a, b) => (b.added - a.added) || (a.dir === 'zh' ? -1 : 1)
+    : srt === 'lapses' ? (a, b) => b.lapses - a.lapses
+    : srt === 'py' ? (a, b) => norm(N(a).py).localeCompare(norm(N(b).py)) || (a.dir === 'zh' ? -1 : 1)
+    : (a, b) => dueKey(a) - dueKey(b));
+  $('tbl').innerHTML = list.length ? `<table class="stack"><thead><tr>
+      <th>Pinyin</th><th>Hanzi</th><th>Significado</th><th>Lado</th><th>Status</th><th>Próxima revisão</th><th>Intervalo</th><th>Facilidade</th><th>Revisões / erros</th><th></th></tr></thead><tbody>
+    ${list.map(c => { const s = statusOf(c), n = N(c); return `<tr>
+      <td class="py">${esc(n.py)}</td><td class="hz" lang="zh">${esc(n.hz)}</td><td>${esc(n.pt)}</td>
+      <td class="sd">${SIDE[c.dir]}</td>
+      <td><span class="st s-${s}">${ST[s]}</span></td>
+      <td class="when">${whenCell(c, now, q.plan)}</td>
+      <td>${c.state === 'new' ? '' : c.state === 'review' ? days(c.ivl) : 'passo ' + (c.step + 1)}</td>
+      <td>${c.state === 'new' ? '' : Math.round(c.ease * 100) + '%'}</td>
+      <td>${c.reps ? c.reps + ' / ' + c.lapses : ''}</td>
+      <td class="acts"><button type="button" data-a="edit" data-id="${c.id}">Editar</button> <button type="button" data-a="reset" data-id="${c.id}" ${c.state === 'new' ? 'hidden' : ''}>Zerar</button> <button type="button" data-a="del" data-id="${c.id}" title="Exclui a palavra e os seus 2 cards">Excluir</button></td>
+    </tr>`; }).join('')}</tbody></table>`
+    : `<p class="empty">${total ? 'Nenhum card com esses filtros.' : 'Nenhuma palavra ainda. <a href="#adicionar">Adicione a primeira</a>.'}</p>`;
+  $('lim').value = db.newPerDay;
+}
+$('q').addEventListener('input', renderCards);
+$('flt').onchange = renderCards; $('side').onchange = renderCards; $('srt').onchange = renderCards;
+$('tbl').addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const c = db.cards.find(x => x.id === b.dataset.id); if (!c) return;
+  const a = b.dataset.a, n = N(c);
+  if (a === 'edit') {
+    $('f-id').value = c.note; $('f-hz').value = n.hz; $('f-py').value = n.py; $('f-pt').value = n.pt; $('f-ex').value = n.ex;
+    $('form-title').textContent = 'Editar palavra'; $('f-save').textContent = 'Salvar alterações'; $('f-cancel').hidden = false;
+    location.hash = 'adicionar'; return;
+  }
+  if (!b.dataset.sure) {
+    b.dataset.sure = 1; b.textContent = a === 'del' ? 'Excluir os 2 lados?' : 'Confirmar?'; b.classList.add('pri');
+    setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = a === 'del' ? 'Excluir' : 'Zerar'; b.classList.remove('pri'); } }, 3000);
+    return;
+  }
+  if (a === 'del') { db.cards = db.cards.filter(x => x.note !== c.note); db.notes = db.notes.filter(x => x.id !== c.note); index(); }
+  if (a === 'reset') Object.assign(c, {state: 'new', step: 0, ivl: 0, ease: 2.5, due: 0, reps: 0, lapses: 0, added: Date.now(), last: 0});
+  save(); renderCards();
+});
+$('lim').addEventListener('change', e => { db.newPerDay = Math.max(0, Math.min(200, Math.round(+e.target.value || 0))); save(); renderCards(); });
+$('exp').onclick = async () => {
+  const txt = JSON.stringify(db);
+  try { await navigator.clipboard.writeText(txt); flash($('exp-msg'), `Backup copiado (${db.notes.length} palavras). Cole num arquivo de texto ou e-mail para guardar.`); }
+  catch (e) { $('imp').value = txt; $('imp').select(); flash($('exp-msg'), 'Não deu para copiar automaticamente: o backup está no campo abaixo, selecionado.', true); }
+};
+$('imp-go').onclick = () => {
+  try {
+    let d = JSON.parse($('imp').value);
+    if (!d || !Array.isArray(d.cards)) throw 0;
+    d = migrate(d);
+    if (!$('imp-go').dataset.sure) { $('imp-go').dataset.sure = 1; $('imp-go').textContent = `Substituir tudo por ${d.notes.length} palavras?`; return; }
+    db = d; db.log ||= {}; db.newPerDay ??= 15; index();
+    save(); $('imp').value = ''; delete $('imp-go').dataset.sure; $('imp-go').textContent = 'Restaurar backup';
+    undoStack = []; cur = null; renderCards(); flash($('imp-msg'), 'Backup restaurado.');
+  } catch (e) { flash($('imp-msg'), 'Esse texto não é um backup válido.', true); }
+};
+addEventListener('claude:export', e => e.detail.setRows('#tbl', db.cards.map(c => { const n = N(c); return {Pinyin: n.py, Hanzi: n.hz, Significado: n.pt, Exemplo: n.ex, Lado: SIDE[c.dir], Status: ST[statusOf(c)], 'Próxima revisão': c.state === 'new' ? 'fila de novos' : fmtDate(c.due) + (c.state === 'review' ? '' : ' ' + fmtTime(c.due)), 'Intervalo (dias)': c.ivl, Facilidade: Math.round(c.ease * 100) + '%', Revisões: c.reps, Erros: c.lapses}; })));
+
+/* ================= Navegação ================= */
+let view = 'estudar';
+function route() {
+  const h = location.hash.slice(1);
+  view = ['estudar', 'adicionar', 'cards'].includes(h) ? h : 'estudar';
+  document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== 'v-' + view);
+  document.querySelectorAll('nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === view));
+  if (view === 'estudar') renderStudy();
+  if (view === 'cards') renderCards();
+  if (view === 'adicionar') setTimeout(() => $(($('f-py').value || !$('f-hz').value) ? 'f-py' : 'f-hz').focus({preventScroll: true}), 0);
+}
+addEventListener('hashchange', route);
+addEventListener('storage', e => { if (e.key === KEY) { load(); route(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) route(); });
+
+load(); save(); route();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#f-hz,#f-py,#f-pt,#f-ex,#bulk,#q').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
