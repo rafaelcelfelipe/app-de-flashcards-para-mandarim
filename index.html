@@ -59,6 +59,7 @@ h2{font:700 30px/1.1 Inter,sans-serif;margin:0 0 6px;letter-spacing:-.01em}
 .ask{color:var(--soft);font-size:15px;margin-bottom:6px}
 .front{font:700 clamp(64px,14vw,132px)/1.15 var(--hz)}
 .front.py{font:600 clamp(44px,9vw,88px)/1.15 Inter,sans-serif;color:var(--red)}
+.front.py.sm{font-size:clamp(28px,5vw,44px);margin-top:6px}
 .front.pt{font:600 clamp(28px,5vw,44px)/1.2 Inter,sans-serif}
 .ans{margin-top:18px;border-top:1px solid var(--line);padding-top:18px;width:min(100%,560px)}
 .ans .hzb{font:700 56px/1.2 var(--hz)}
@@ -178,21 +179,21 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
   <!-- ADICIONAR -->
   <section id="v-adicionar" hidden>
     <h2 id="form-title">Nova palavra</h2>
-    <p class="sub">Cada palavra vira dois cards: um de mandarim para português e outro de português para mandarim. O hanzi é opcional.</p>
+    <p class="sub">Cada palavra vira dois cards: um de mandarim para português e outro de português para mandarim. Preencha o pinyin, o hanzi ou os dois.</p>
     <div class="grid2">
       <form id="form" autocomplete="off">
         <input type="hidden" id="f-id">
-        <label for="f-py">Pinyin</label>
+        <label for="f-py">Pinyin <span>(opcional se tiver hanzi)</span></label>
         <input id="f-py" placeholder="ni3 hao3" autocapitalize="off" spellcheck="false">
         <div class="pv" id="f-pv" aria-live="polite"></div>
         <label for="f-pt">Significado em português</label>
         <input id="f-pt" required placeholder="olá">
-        <label for="f-hz">Hanzi <span>(opcional)</span></label>
+        <label for="f-hz">Hanzi <span>(opcional se tiver pinyin)</span></label>
         <input id="f-hz" placeholder="你好" lang="zh">
         <label for="f-ex">Frase de exemplo <span>(opcional)</span></label>
         <input id="f-ex" placeholder="ni3 hao3 ma5? — Tudo bem?">
         <div class="both">
-          <div><b>Card 1 · Mandarim → PT</b>Mostra o hanzi (ou o pinyin, se não tiver hanzi) e você responde o significado.</div>
+          <div><b>Card 1 · Mandarim → PT</b>Mostra o que você preencheu (hanzi, pinyin ou os dois) e você responde o significado.</div>
           <div><b>Card 2 · PT → Mandarim</b>Mostra o português e você fala a palavra em mandarim, com o tom certo.</div>
         </div>
         <div class="row">
@@ -535,14 +536,14 @@ function renderStudy() {
   if (!cur || cur.id !== q.next.id) { cur = q.next; shown = false; }
   const c = cur, n = N(c), st = statusOf(c), zh = c.dir === 'zh';
   const front = zh
-    ? (n.hz ? `<div class="front" lang="zh">${esc(n.hz)}</div>` : `<div class="front py">${esc(n.py)}</div>`)
+    ? (n.hz ? `<div class="front" lang="zh">${esc(n.hz)}</div>` : '') + (n.py ? `<div class="front py${n.hz ? ' sm' : ''}">${esc(n.py)}</div>` : '')
     : `<div class="front pt">${esc(n.pt)}</div>`;
   const ask = zh ? 'O que significa?' : 'Como se diz em mandarim? Fale em voz alta, com o tom.';
   const ex = n.ex ? `<div class="ex">${esc(n.ex).replace(/^([^—–]+)/, m => hasHz(m) ? `<span lang="zh">${m}</span>` : m)}</div>` : '';
   const audio = canSpeak && n.hz ? `<button type="button" class="say ghost" id="say">Ouvir pronúncia (P)</button>` : '';
   const ans = shown ? `<div class="ans">
-      ${zh ? (n.hz ? `<div class="py">${esc(n.py)}</div>` : '') + `<div class="pt">${esc(n.pt)}</div>`
-           : (n.hz ? `<div class="hzb" lang="zh">${esc(n.hz)}</div>` : '') + `<div class="py">${esc(n.py)}</div>`}
+      ${zh ? `<div class="pt">${esc(n.pt)}</div>`
+           : (n.hz ? `<div class="hzb" lang="zh">${esc(n.hz)}</div>` : '') + (n.py ? `<div class="py">${esc(n.py)}</div>` : '')}
       ${ex}${audio}
     </div>` : '';
   const names = ['Errei', 'Difícil', 'Bom', 'Fácil'];
