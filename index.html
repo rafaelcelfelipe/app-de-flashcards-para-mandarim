@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flashcards de mandarim</title>
-<meta name="claude:search" content="App de flashcards para aprender mandarim com repetição espaçada no estilo Anki. Cada palavra vira dois cards, mandarim para português e português para mandarim; o hanzi é opcional, então dá para estudar só pinyin e pronúncia. Tem legenda dos quatro tons e do tom neutro, adição em lote e uma tela que lista cada card com status (novo, aprendendo, revisão, reaprendendo) e a data da próxima revisão. Visual em vermelho chinês sobre branco.">
+<meta name="claude:search" content="App de flashcards para aprender mandarim com repetição espaçada no estilo Anki. Cada palavra vira dois cards, mandarim para português e português para mandarim; o hanzi é opcional, então dá para estudar só pinyin e pronúncia. Tem botão de pronúncia com a voz em chinês do aparelho (com escolha de voz e velocidade), legenda dos quatro tons e do tom neutro, adição em lote e uma tela que lista cada card com status (novo, aprendendo, revisão, reaprendendo) e a data da próxima revisão. Visual em vermelho chinês sobre branco.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;700&display=swap" rel="stylesheet">
@@ -70,6 +70,7 @@ h2{font:700 30px/1.1 Inter,sans-serif;margin:0 0 6px;letter-spacing:-.01em}
 .say{display:inline-flex;align-items:center;gap:8px;margin-top:14px;border-color:var(--line);background:var(--bg);color:var(--ink)}
 .say svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pyw{display:inline-flex;align-items:center;gap:8px}
+.vlink{font-size:13px;color:var(--soft);margin-top:6px;display:inline-block;padding:6px}
 .say.mini{color:var(--soft);margin:0;padding:4px 8px;min-height:36px;min-width:40px;justify-content:center;vertical-align:middle}
 .say.mini svg{width:16px;height:16px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:min(92vw,520px);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-size:15px;box-shadow:0 6px 24px #0004;z-index:9}
@@ -271,9 +272,26 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
     </div>
     <div id="tbl"></div>
 
-    <details>
-      <summary>Configurações e backup</summary>
+    <details id="cfg">
+      <summary>Configurações, voz e backup</summary>
       <div class="grid2" style="margin-top:12px">
+        <div class="box" id="voicebox">
+          <h3>Voz da pronúncia</h3>
+          <p class="note" style="margin:0">A voz vem do seu aparelho e navegador. O app já escolhe a mais natural que encontrar; se quiser, troque aqui.</p>
+          <label class="note" for="voice" style="display:block;margin-top:12px">Voz</label>
+          <select id="voice"></select>
+          <label class="note" for="rate" style="display:block;margin-top:12px">Velocidade: <b id="rate-v"></b></label>
+          <input id="rate" type="range" min="0.5" max="1.2" step="0.05" style="padding:0;border:0">
+          <div class="row" style="margin-top:10px"><button id="vtest" type="button">Testar voz</button></div>
+          <p class="note"><b>Vozes mais naturais (gratuitas):</b></p>
+          <ul class="tips" style="margin-top:0">
+            <li><b>Microsoft Edge</b> (Windows, Mac ou Android): tem as vozes “Xiaoxiao”, “Yunxi” e outras com <i>Natural</i> no nome. São as melhores.</li>
+            <li><b>Chrome no computador</b>: use “Google 普通话（中国大陆）”.</li>
+            <li><b>iPhone, iPad ou Mac</b>: em Ajustes › Acessibilidade › Conteúdo Falado › Vozes › Chinês (China continental), baixe uma voz <i>Aprimorada</i> ou <i>Premium</i> (por exemplo, Tingting ou Lilian). Depois recarregue o app.</li>
+            <li><b>Android</b>: em Configurações › Idioma › Saída de texto para voz, use o mecanismo do Google e baixe a voz de chinês (mandarim).</li>
+          </ul>
+        </div>
+        <div class="col">
         <div class="box">
           <h3>Limite diário</h3>
           <label class="note" for="lim">Cards novos por dia</label>
@@ -293,6 +311,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
             <button id="imp-go" type="button">Restaurar backup</button>
             <span class="msg" id="imp-msg" role="status"></span>
           </div>
+        </div>
         </div>
       </div>
     </details>
@@ -371,7 +390,7 @@ function load() {
     const t = Date.now();
     SAMPLE.forEach((s, i) => addNote(...s, t + i));
   }
-  db.log ||= {}; db.newPerDay ??= 15; db.v = 2;
+  db.log ||= {}; db.newPerDay ??= 15; db.rate ??= 0.9; db.v = 2;
   index();
 }
 function save() {
@@ -544,17 +563,44 @@ function pinyinToHz(py) {
 const sayText = n => n.hz || pinyinToHz(n.py) || '';
 const canSpeak = 'speechSynthesis' in window;
 let voices = [];
+// Nota de "naturalidade": vozes neurais/online/premium soam muito melhor que as vozes locais antigas.
+function voiceScore(v) {
+  const n = v.name, l = v.lang.replace('_', '-');
+  if (!/^(zh|cmn)/i.test(l) || /yue|HK|cantonese|粤/i.test(l + n)) return -1;
+  let s = /CN|Hans/i.test(l) ? 20 : /TW|Hant/i.test(l) ? 8 : 12;
+  if (/natural|neural|multilingual/i.test(n)) s += 100;
+  if (/premium/i.test(n)) s += 90;
+  if (/enhanced|aprimorad|melhorad/i.test(n)) s += 70;
+  if (/google/i.test(n)) s += 60;
+  if (/online/i.test(n)) s += 40;
+  if (v.localService === false) s += 20;
+  if (/xiaoxiao|yunxi|xiaoyi|yunyang|tingting|lilian|lili|yu-shu|meijia/i.test(n)) s += 10;
+  if (/espeak|huihui|kangkang|yaoyao/i.test(n) && !/natural|online/i.test(n)) s -= 15;
+  return Math.max(0, s);
+}
+const zhVoices = () => voices.filter(v => voiceScore(v) >= 0).sort((a, b) => voiceScore(b) - voiceScore(a));
+const pickVoice = () => { const z = zhVoices(); return z.find(v => v.voiceURI === db.voice) || z[0] || null; };
+function renderVoices() {
+  const sel = $('voice'); if (!sel) return;
+  const z = zhVoices();
+  sel.innerHTML = z.length
+    ? z.map((v, i) => `<option value="${esc(v.voiceURI)}">${esc(v.name)} (${esc(v.lang)})${i === 0 ? ' — recomendada' : ''}</option>`).join('')
+    : '<option value="">Nenhuma voz em chinês encontrada neste aparelho</option>';
+  sel.disabled = !z.length;
+  sel.value = pickVoice()?.voiceURI || '';
+  $('rate').value = db.rate; $('rate-v').textContent = Math.round(db.rate * 100) + '%';
+}
 const loadVoices = () => { try { voices = speechSynthesis.getVoices(); } catch (e) {} };
-if (canSpeak) { loadVoices(); speechSynthesis.addEventListener?.('voiceschanged', loadVoices); }
+if (canSpeak) { loadVoices(); speechSynthesis.addEventListener?.('voiceschanged', () => { loadVoices(); renderVoices(); }); }
 function toast(text) { const t = $('toast'); t.textContent = text; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, 6000); }
 function speak(text) {
   if (!text) return;
   if (!canSpeak) return toast('Este navegador não tem leitura em voz alta. Tente no Chrome, Edge ou Safari.');
   try {
     loadVoices();
-    const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-CN'; u.rate = 0.8;
-    const v = voices.find(v => /^zh(-|_)CN/i.test(v.lang)) || voices.find(v => /^(zh|cmn)/i.test(v.lang));
-    if (v) u.voice = v;
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-CN'; u.rate = db.rate;
+    const v = pickVoice();
+    if (v) { u.voice = v; u.lang = v.lang; }
     else if (voices.length) toast('Não achei uma voz em chinês neste aparelho; a pronúncia pode sair errada. Instale a voz "Chinês (mandarim)" nas configurações de idioma e fala do sistema.');
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   } catch (e) { toast('Não foi possível reproduzir o áudio.'); }
@@ -598,7 +644,7 @@ function renderStudy() {
   const ask = zh ? 'O que significa?' : 'Como se diz em mandarim? Fale em voz alta, com o tom.';
   const ex = n.ex ? `<div class="ex">${esc(n.ex).replace(/^([^—–]+)/, m => hasHz(m) ? `<span lang="zh">${m}</span>` : m)}</div>` : '';
   const canHear = zh || shown; // no lado PT, o áudio só aparece depois da resposta (senão entrega a resposta)
-  const audio = canHear ? sayBtn(n, '', 'id="say"') : '';
+  const audio = canHear && sayText(n) && canSpeak ? `<div>${sayBtn(n, '', 'id="say"')}</div><a class="vlink" href="#voz">Trocar a voz</a>` : '';
   const ans = shown ? `<div class="ans">
       ${zh ? `<div class="pt">${esc(n.pt)}</div>`
            : (n.hz ? `<div class="hzb" lang="zh">${esc(n.hz)}</div>` : '') + (n.py ? `<div class="py">${esc(n.py)}</div>` : '')}
@@ -748,6 +794,7 @@ function renderCards() {
     </tr>`; }).join('')}</tbody></table></div>`
     : `<p class="empty">${total ? 'Nenhum card com esses filtros.' : 'Nenhuma palavra ainda. <a href="#adicionar">Adicione a primeira</a>.'}</p>`;
   $('lim').value = db.newPerDay;
+  renderVoices();
 }
 $('q').addEventListener('input', renderCards);
 $('flt').onchange = renderCards; $('side').onchange = renderCards; $('srt').onchange = renderCards;
@@ -770,6 +817,10 @@ $('tbl').addEventListener('click', e => {
   if (a === 'reset') Object.assign(c, {state: 'new', step: 0, ivl: 0, ease: 2.5, due: 0, reps: 0, lapses: 0, added: Date.now(), last: 0});
   save(); renderCards();
 });
+$('voice').addEventListener('change', e => { db.voice = e.target.value; save(); speak('你好，很高兴认识你。'); });
+$('rate').addEventListener('input', e => { db.rate = +e.target.value; $('rate-v').textContent = Math.round(db.rate * 100) + '%'; });
+$('rate').addEventListener('change', () => { save(); speak('你好，很高兴认识你。'); });
+$('vtest').onclick = () => speak('你好，很高兴认识你。');
 $('lim').addEventListener('change', e => { db.newPerDay = Math.max(0, Math.min(200, Math.round(+e.target.value || 0))); save(); renderCards(); });
 $('exp').onclick = async () => {
   const txt = JSON.stringify(db);
@@ -793,11 +844,12 @@ addEventListener('claude:export', e => e.detail.setRows('#tbl', db.cards.map(c =
 let view = 'estudar';
 function route() {
   const h = location.hash.slice(1);
-  view = ['estudar', 'adicionar', 'cards'].includes(h) ? h : 'estudar';
+  view = h === 'voz' ? 'cards' : ['estudar', 'adicionar', 'cards'].includes(h) ? h : 'estudar';
   document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== 'v-' + view);
   document.querySelectorAll('nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === view));
   if (view === 'estudar') renderStudy();
   if (view === 'cards') renderCards();
+  if (h === 'voz') { $('cfg').open = true; $('voicebox').scrollIntoView({block: 'start'}); }
   if (view === 'adicionar') setTimeout(() => $(($('f-py').value || !$('f-hz').value) ? 'f-py' : 'f-hz').focus({preventScroll: true}), 0);
 }
 addEventListener('hashchange', route);
