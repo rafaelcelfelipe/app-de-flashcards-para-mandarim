@@ -67,7 +67,13 @@ h2{font:700 30px/1.1 Inter,sans-serif;margin:0 0 6px;letter-spacing:-.01em}
 .ans .pt{font-size:22px;margin-top:4px}
 .ans .ex{color:var(--soft);margin-top:12px;font-size:17px}
 .ans .ex span{font-family:var(--hz)}
-.say{margin-top:12px}
+.say{display:inline-flex;align-items:center;gap:8px;margin-top:14px;border-color:var(--line);background:var(--bg);color:var(--ink)}
+.say svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pyw{display:inline-flex;align-items:center;gap:8px}
+.say.mini{color:var(--soft);margin:0;padding:4px 8px;min-height:36px;min-width:40px;justify-content:center;vertical-align:middle}
+.say.mini svg{width:16px;height:16px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:min(92vw,520px);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-size:15px;box-shadow:0 6px 24px #0004;z-index:9}
+#toast[hidden]{display:none}
 .grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
 .grades button{display:flex;flex-direction:column;align-items:center;padding:10px 6px;min-height:64px}
 .grades small{font-weight:500;color:var(--soft)}
@@ -293,6 +299,13 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
   </section>
 </main>
 
+<div id="toast" role="status" hidden></div>
+<script>
+/* Pronúncia de cards só com pinyin: cada sílaba+tom → um caractere comum com essa leitura,
+   para a voz em chinês do navegador ler. Gerado a partir da lista de frequência de caracteres
+   de Jun Da (pacote npm "hanzi"), preferindo caracteres frequentes com uma única leitura. */
+const PY2HZ = {"de5":"的","yi1":"一","shi4":"是","bu4":"部","le5":"了","zai4":"在","ren2":"人","you3":"有","wo3":"我","ta1":"他","zhe4":"浙","ge4":"个","men5":"们","zhong1":"终","lai2":"来","shang4":"上","da4":"大","wei2":"维","he2":"何","guo2":"国","dao4":"到","yi3":"以","shui4":"税","shi2":"时","yao1":"腰","jiu4":"就","chu1":"出","hui4":"汇","ke3":"可","ye3":"也","ni3":"你","dui4":"对","sheng1":"生","neng2":"能","er2":"而","zi3":"紫","na3":"那","de2":"德","yu2":"于","zhao1":"招","xia4":"下","zi4":"自","zhi1":"之","nian2":"年","guo4":"过","fa1":"发","hou4":"后","zuo4":"作","li3":"里","yong4":"用","hang2":"航","suo3":"所","ran2":"然","jia1":"家","zhong3":"肿","cheng2":"程","fang1":"方","duo1":"多","jing1":"经","ma5":"吗","qu4":"去","fa3":"法","xue2":"学","ru2":"如","dou1":"兜","tong2":"同","xian4":"现","dang1":"当","mei2":"梅","dong4":"动","mian4":"面","qi3":"起","kan1":"刊","ding4":"定","tian1":"天","fen1":"纷","hai2":"孩","jin4":"进","hao3":"好","xiao3":"小","qi2":"其","xie1":"些","zhu3":"主","yang4":"样","xin1":"心","ben3":"本","qian2":"前","kai1":"开","dan4":"但","yin1":"因","cong1":"匆","xiang3":"想","ri4":"日","jun1":"军","zhe3":"者","yi4":"意","wu2":"无","li4":"力","chang2":"常","ba3":"把","ji1":"机","min2":"民","di4":"第","gong1":"公","ci3":"此","shi3":"使","qing2":"情","ming2":"明","xing4":"性","quan2":"全","san1":"三","you4":"又","guan1":"关","dian3":"点","zheng1":"争","ye4":"业","wai4":"外","jiang1":"江","liang3":"两","gao1":"高","jian1":"坚","you2":"由","wen4":"问","hen3":"很","zui4":"最","chong2":"虫","bing4":"并","wu4":"物","shou3":"手","ying1":"英","zhan4":"战","xiang4":"向","tou2":"投","wen2":"文","ti3":"体","zheng4":"政","mei3":"美","xiang1":"香","jian4":"建","bei4":"被","shen2":"神","er4":"二","deng3":"等","chan3":"产","huo4":"或","ji3":"己","zhi4":"制","shen1":"身","guo3":"果","xi1":"西","si1":"斯","yue4":"月","hua4":"话","ge3":"合","hui2":"回","te2":"特","dai4":"代","nei4":"内","xin4":"信","biao3":"表","lao3":"老","gei3":"给","wei4":"位","ci4":"次","du4":"度","men2":"门","ren4":"任","xian1":"先","hai3":"海","tong1":"通","jiao1":"交","yuan2":"原","dong1":"东","di1":"低","ji2":"及","bi3":"笔","jie3":"姐","shui3":"水","zhen1":"真","lun2":"伦","chu3":"楚","zou3":"走","ru4":"入","kou3":"口","tiao2":"条","ping2":"平","xi4":"系","qi4":"气","ti2":"题","huo2":"活","er3":"尔","geng1":"耕","bie2":"别","da2":"达","nv3":"女","bian4":"变","si4":"四","zong3":"总","dian4":"电","shu3":"署","an1":"安","shao3":"少","bao4":"报","cai2":"才","jie1":"接","fan3":"反","shou4":"受","mu4":"目","tai4":"太","liang2":"良","gan3":"感","bi4":"必","chang3":"场","ji4":"计","guan3":"管","qi1":"期","zhi2":"直","zi1":"资","ming4":"命","shan1":"山","jin1":"金","zhi3":"指","ke4":"克","xu3":"许","tong3":"统","ou1":"欧","bao3":"保","xing2":"形","she4":"社","kong1":"空","jue2":"决","zhan3":"展","ma3":"马","ke1":"科","wu3":"五","yan3":"眼","shu1":"书","fei1":"非","ze2":"则","ting1":"厅","bai2":"白","que4":"却","jie4":"界","guang1":"光","fang4":"放","qiang2":"强","nan2":"南","qie3":"且","wang2":"王","wan2":"完","se4":"瑟","lu4":"路","pin3":"品","zhu4":"住","gao4":"告","lei4":"类","qiu2":"求","ju1":"居","bei3":"北","bian1":"边","si3":"死","zhang1":"张","gai1":"该","gui1":"规","wan4":"万","qu3":"取","la1":"拉","ge2":"格","wang4":"望","jiao4":"叫","shu4":"述","ling3":"领","gong4":"共","chuan2":"船","shi1":"师","qing1":"清","qie1":"切","yuan4":"院","rang4":"让","dao3":"导","yun4":"运","xiao4":"笑","feng1":"风","gai3":"改","shou1":"收","gen1":"根","gan1":"甘","zao4":"造","yan2":"言","lian2":"联","chi2":"持","zu3":"组","che1":"车","qin1":"侵","lin2":"林","fu2":"服","kuai4":"快","ban4":"办","wang3":"网","zhuan3":"转","fu1":"夫","ling4":"令","zhun3":"准","zen3":"怎","ne5":"呢","cun2":"存","yuan3":"远","tai2":"台","chan2":"缠","ying3":"影","ju4":"具","luo1":"罗","ai4":"爱","liu2":"流","bing1":"兵","diao4":"掉","shang1":"商","suan4":"算","tuan2":"团","bai3":"百","xu1":"需","jia4":"架","hua1":"花","dang3":"党","hua2":"华","zheng3":"整","fu3":"府","li2":"离","kuang4":"况","ya4":"亚","qing3":"请","fu4":"复","jiu1":"究","huo3":"火","duan4":"断","man3":"满","xiao1":"消","rong2":"容","zhao4":"照","jiu3":"九","zeng1":"增","xie3":"写","chen4":"趁","ba1":"八","bao1":"包","pian1":"篇","wei1":"威","hu1":"乎","cha2":"察","zao3":"早","ceng2":"层","chu2":"除","nong2":"农","zhao3":"找","zhuang1":"装","guang3":"广","xian3":"显","a1":"阿","biao1":"标","tan2":"谈","chi1":"痴","tu2":"图","nian4":"念","liu4":"六","yin3":"引","ju2":"局","tu1":"突","zhuan1":"专","fei4":"费","hao2":"毫","jin3":"仅","zhou1":"周","yu3":"雨","kao3":"考","la4":"腊","sui2":"随","xuan3":"选","lie4":"列","hong2":"红","sui1":"虽","tui1":"推","can1":"餐","gu3":"古","zhong4":"众","gou4":"构","fang2":"房","jie2":"杰","tu3":"土","mou3":"某","an4":"案","hei1":"黑","di2":"敌","chen2":"陈","lv4":"律","zu2":"足","hu4":"护","xing1":"星","pai4":"派","yan4":"验","ying2":"营","xu4":"续","jiang3":"讲","liao4":"料","da1":"搭","huang2":"黄","mu3":"母","pi1":"批","qun2":"群","gu4":"故","mi3":"米","hai4":"害","dou3":"抖","shuang1":"双","jing4":"境","cai3":"彩","ju3":"举","sha1":"杀","su1":"苏","mi4":"密","chao2":"潮","su4":"诉","qian1":"千","reng2":"仍","po4":"破","re4":"热","yu4":"育","lian3":"脸","le4":"乐","fou3":"否","gang1":"刚","mao2":"毛","zhuang4":"状","shen4":"甚","du2":"独","ban1":"般","pu3":"普","pa4":"怕","ku3":"苦","chuang1":"窗","jia3":"甲","cuo4":"错","yin4":"印","wan3":"晚","lan2":"兰","na2":"拿","nao3":"脑","shei2":"谁","yang2":"阳","ruo4":"若","ni2":"尼","song4":"送","yao4":"药","bo1":"波","sheng3":"省","xi3":"喜","dai1":"呆","xi2":"习","lao2":"劳","huan2":"环","pai2":"牌","na4":"纳","huan1":"欢","lei2":"雷","jing3":"警","mo2":"模","chong1":"充","yun2":"云","ting2":"停","long2":"龙","yi2":"疑","leng3":"冷","lue4":"略","fan4":"范","han4":"汉","cun1":"村","ha1":"哈","ce4":"策","jian3":"简","ka3":"卡","pan4":"判","dan1":"丹","tui4":"退","nin2":"您","zong1":"宗","tong4":"痛","cha1":"插","ling2":"灵","xie2":"协","jiao3":"缴","zhan1":"沾","pei4":"配","xiu1":"修","pi2":"皮","hui1":"挥","jiang4":"匠","shen3":"审","shan4":"善","ma1":"妈","dou4":"豆","chao1":"超","mian3":"免","ya1":"押","yin2":"银","mai3":"买","yang3":"养","huai2":"怀","luan4":"乱","kang4":"抗","zhui1":"追","bang1":"帮","xuan1":"宣","fo2":"佛","sui4":"岁","you1":"优","guai4":"怪","tian2":"田","tie3":"铁","kong4":"控","zuo3":"左","fen4":"份","chuan1":"穿","bei1":"悲","zhen4":"阵","cao3":"草","gai4":"概","e3":"恶","kuai1":"块","dun4":"顿","tuo1":"托","yang1":"央","ge1":"哥","hu2":"胡","kuan3":"款","kao4":"靠","ban3":"版","deng1":"登","bo2":"伯","man4":"慢","huan4":"换","mang2":"忙","huai4":"坏","tao3":"讨","liang4":"亮","yong3":"永","kuo4":"括","za2":"杂","wan1":"湾","ken3":"肯","bai4":"败","wu1":"屋","pao3":"跑","meng4":"梦","san3":"伞","wen1":"温","kun3":"捆","gui4":"贵","qiang1":"枪","que1":"缺","lou2":"楼","niang2":"娘","peng2":"朋","en1":"恩","duan3":"短","zhang3":"掌","kong3":"恐","song1":"松","xie4":"谢","lu3":"鲁","kang1":"康","cang2":"藏","piao4":"票","sun3":"损","pao4":"炮","duan1":"端","tan4":"探","chun1":"春","gang3":"港","ya5":"呀","e2":"额","han2":"含","shun4":"顺","yao2":"摇","hun1":"婚","bu3":"补","du1":"督","liao2":"疗","lv3":"旅","mie4":"灭","zhu2":"逐","mo4":"莫","ci2":"词","sheng4":"圣","xun2":"寻","yan1":"烟","nuo4":"诺","ao4":"奥","tang2":"唐","mai4":"卖","zha2":"炸","zai3":"宰","luo4":"洛","pang2":"旁","he1":"喝","mou2":"谋","zhua1":"抓","gu1":"姑","sun1":"孙","tao2":"逃","ya2":"牙","tiao4":"跳","ding3":"顶","xue3":"雪","lian4":"练","ye2":"爷","rou4":"肉","zui3":"嘴","fan2":"凡","juan3":"卷","tan3":"坦","niu2":"牛","ning2":"宁","zhu1":"诸","xun4":"训","fan1":"翻","sen1":"森","ta3":"塔","wo4":"握","shu2":"熟","fang3":"访","meng1":"蒙","gui3":"鬼","ruan3":"软","sa4":"萨","zao1":"遭","pan2":"盘","ba4":"爸","long4":"弄","xiong2":"雄","wen3":"稳","yong1":"拥","sai4":"赛","qu1":"趋","dao1":"刀","chuang2":"床","xing3":"醒","tou4":"透","ti4":"替","sai1":"塞","nu3":"努","hu3":"虎","xiong1":"兄","tao4":"套","mao4":"贸","ku4":"库","cu4":"促","wei3":"伟","ma2":"麻","huan3":"缓","shan3":"闪","zhe2":"哲","lao4":"络","di3":"抵","ai1":"埃","chun2":"纯","ren3":"忍","she2":"蛇","zun1":"尊","xiu4":"秀","hun2":"魂","ya3":"雅","ran3":"染","nu4":"怒","gao3":"搞","kuang2":"狂","can2":"残","qiu1":"秋","pei2":"培","mi2":"迷","kuan1":"宽","meng3":"猛","hui3":"毁","meng2":"盟","nai3":"乃","pai1":"拍","ding1":"丁","ying4":"硬","cao1":"操","ye1":"耶","chou1":"抽","zan4":"赞","han3":"喊","mei4":"妹","lang4":"浪","la5":"蓝","zhuo1":"桌","wa3":"瓦","duo2":"夺","shao1":"烧","chu4":"触","ku1":"哭","dong3":"懂","shao4":"绍","fa2":"罚","xia2":"侠","qiao3":"巧","zhai4":"债","guan4":"惯","gua4":"挂","zhang4":"障","che4":"彻","miao2":"描","miao4":"妙","chang4":"唱","niao3":"鸟","hong1":"轰","cai4":"菜","qing4":"庆","lang3":"朗","gou3":"狗","tou1":"偷","ben1":"奔","qiao2":"桥","hen4":"恨","suo1":"缩","qia4":"恰","tiao1":"挑","xu2":"徐","huang1":"荒","heng2":"衡","rui4":"瑞","bi2":"鼻","nao4":"闹","qiong2":"穷","she3":"舍","he4":"赫","po2":"婆","zai1":"灾","tui3":"腿","dan3":"胆","su2":"俗","pin2":"贫","ou3":"偶","lai4":"赖","juan1":"捐","mo1":"摸","run4":"润","dui1":"堆","peng4":"碰","ting3":"艇","feng4":"奉","xuan2":"玄","chui1":"吹","qin2":"秦","zu1":"租","long1":"隆","zhen3":"诊","nu2":"奴","sang1":"桑","nai4":"耐","za1":"扎","cu1":"粗","zhou4":"宙","dang4":"荡","pa2":"爬","sao3":"嫂","min3":"敏","xiang2":"详","yun3":"允","sa1":"撒","kai3":"凯","ma4":"骂","shang3":"赏","tie1":"贴","suan1":"酸","lang2":"郎","sao1":"骚","chi3":"尺","zuo2":"昨","quan4":"券","rao3":"扰","rao4":"绕","fen3":"粉","ba2":"拔","pian4":"骗","pu1":"扑","piao1":"飘","xian2":"闲","can3":"惨","bin1":"宾","chou2":"筹","gun3":"滚","zou4":"奏","po1":"坡","liu3":"柳","bi1":"逼","sou1":"搜","cao2":"曹","duo3":"朵","rou2":"柔","lia3":"俩","nuo2":"挪","die1":"跌","luo2":"逻","chui2":"垂","cai1":"猜","chang1":"昌","tang3":"躺","gou1":"沟","deng4":"邓","tang1":"汤","fei2":"肥","kou4":"扣","zang1":"脏","teng2":"腾","diu1":"丢","mai2":"埋","yue1":"曰","yao3":"咬","chi4":"赤","ti1":"梯","mao1":"猫","cong2":"丛","pao1":"抛","dun1":"敦","cui1":"催","lu2":"卢","feng2":"冯","zuan1":"钻","cang1":"苍","pen1":"喷","hao4":"耗","qiao1":"敲","cui4":"粹","bian3":"贬","kui1":"亏","nuan3":"暖","ta4":"踏","lan4":"烂","hou2":"侯","kun1":"昆","ca1":"擦","niu3":"纽","kua4":"跨","qian3":"遣","huang3":"谎","tun1":"吞","ai2":"癌","du3":"赌","guo1":"郭","pin1":"拼","shua1":"刷","gua1":"瓜","diao1":"雕","men1":"闷","ru3":"乳","chuan4":"串","wa2":"娃","tuo3":"妥","jun4":"俊","zhai2":"宅","wa1":"挖","tan1":"贪","wang1":"汪","lan3":"览","shuai4":"帅","bing3":"柄","pang4":"胖","chou3":"丑","cun4":"寸","reng1":"扔","e4":"饿","kui4":"溃","liu1":"溜","ke2":"壳","hen2":"痕","bang3":"绑","zhuo2":"卓","qian4":"欠","li1":"哩","ang2":"昂","xue1":"薛","kua1":"夸","wo1":"窝","heng1":"亨","mian2":"棉","ni4":"逆","chuan3":"喘","bo5":"卜","chai2":"柴","sheng2":"绳","tai1":"胎","sha3":"傻","zei2":"贼","luan3":"卵","seng1":"僧","yu1":"迂","zhai1":"摘","ai3":"矮","miao3":"秒","pen2":"盆","chao3":"吵","nang2":"囊","lou4":"漏","tao1":"涛","zang4":"葬","man2":"蛮","pan1":"潘","chai1":"拆","sha2":"啥","che3":"扯","mo3":"抹","qie4":"窃","chou4":"臭","weng1":"翁","zeng4":"赠","ni1":"妮","chuang3":"闯","pu2":"葡","dian1":"颠","zhe1":"遮","tuo2":"陀","hou3":"吼","song3":"耸","luo3":"裸","lin4":"淋","beng1":"崩","zhuan4":"撰","cheng1":"撑","yuan1":"渊","cou4":"凑","chun3":"蠢","fei3":"匪","yun1":"晕","dai3":"歹","kan3":"砍","guai3":"拐","wai1":"歪","keng1":"坑","zhai3":"窄","yai2":"崖","cha4":"诧","pin4":"聘","gun4":"棍","rang3":"嚷","shua3":"耍","leng4":"愣","sha4":"厦","rao2":"饶","gua3":"寡","shuai1":"摔","die2":"叠","re3":"惹","zhui4":"坠","sa3":"洒","bang4":"棒","pi4":"屁","shuo4":"硕","qu2":"渠","ben4":"笨","pao2":"袍","juan4":"倦","long3":"垄","nie4":"涅","o1":"噢","xun1":"勋","peng3":"捧","zhua3":"爪","tu4":"兔","fen2":"坟","zha3":"眨","hai1":"咳","shuang3":"爽","ka1":"咖","gong3":"巩","miu4":"谬","xia1":"瞎","zha4":"诈","lei3":"垒","chong3":"宠","zhou2":"轴","tang4":"趟","cuan4":"窜","guai1":"乖","nie1":"捏","pou1":"剖","sang3":"嗓","nen4":"嫩","lao1":"捞","yo5":"哟","qie2":"伽","lv2":"驴","xiu3":"朽","can4":"灿","kui2":"魁","shuai3":"甩","shai4":"晒","guang4":"逛","quan3":"犬","jia2":"颊","nue4":"虐","duo4":"堕","kua3":"垮","geng3":"耿","zao2":"凿","ao1":"凹","pie1":"瞥","she1":"奢","mang3":"莽","ga4":"尬","jiao2":"嚼","lie1":"咧","an3":"俺","niang4":"酿","nao2":"挠","lou1":"搂","qin3":"寝","sui3":"髓","bu1":"哺","pa1":"啪","sou4":"嗽","beng4":"蹦","ga2":"嘎","tun2":"屯","peng1":"砰","qiao4":"俏","leng2":"棱","xuan4":"眩","pei1":"胚","chuo4":"绰","jiong3":"炯","shuan1":"栓","chuo1":"戳","mi1":"眯","tui2":"颓","cun3":"忖","zhou3":"肘","lin3":"凛","qin4":"沁","chuai1":"揣","tuo4":"唾","wa4":"袜","cuo1":"搓","zou1":"邹","bie1":"憋","lu1":"噜","te4":"忒","cheng3":"逞","chan4":"忏","ang1":"肮","zha1":"渣","niu1":"妞","en2":"唔","kuang1":"匡","xiao2":"淆","rui3":"蕊","shao2":"勺","gan4":"赣","chan1":"掺","tun4":"褪","tian3":"舔","luan2":"挛","chen1":"琛","ling1":"拎","shai1":"筛","beng2":"甭","ang4":"盎","pu4":"曝","ping1":"乒","ao2":"鳌","piao2":"嫖","cen2":"岑","nian3":"捻","ao3":"袄","qia1":"掐","pang1":"乓","liao1":"撩","zuan3":"纂","cuan2":"攒","la2":"剌","han1":"酣","bo3":"簸","nian1":"拈","piao3":"瞟","rong3":"冗","xue4":"谑","pi3":"癖","shun3":"吮","bin4":"鬓","cuan1":"蹿","sou3":"叟","bie3":"瘪","zuan4":"攥","tuan1":"湍","lun1":"抡","weng4":"瓮","gen4":"亘","kan4":"瞰","ne4":"讷","mao3":"卯","ning4":"泞","que2":"瘸","yo1":"唷","ci1":"疵","lou3":"篓","zhun1":"谆","bao2":"雹","nang1":"囔","chuang4":"怆","kou1":"抠","jue1":"撅","xu5":"蓿","nei3":"馁","dun3":"盹","bai1":"掰","ze4":"仄","zan1":"簪","hao1":"蒿","po3":"叵","liao3":"瞭","pian3":"谝","men4":"懑","chuai4":"踹","shuan4":"涮","miao1":"喵","pian2":"骈","lang1":"啷","hang1":"夯","sao4":"埽","e1":"婀","hun4":"诨","cha3":"衩","tiao3":"窕","cui3":"璀","en4":"摁","dia3":"嗲","mie1":"咩","nan1":"囡","nou4":"耨","cuo2":"痤","chen3":"碜","qun1":"逡","kuai3":"蒯","qiang3":"襁","kai4":"忾","a2":"嗄","rang2":"瓤","zong4":"粽","tai3":"呔","ming3":"酩","hong4":"讧","tie4":"餮","ga1":"旮","niao4":"脲","pie3":"苤","qiang4":"炝","fa4":"珐","bo4":"擘","nan3":"赧","ei1":"诶","ou4":"怄","chai4":"虿","pang3":"耪","nao1":"孬","mou1":"哞","ceng1":"噌","lei5":"嘞","tuan3":"疃","tou3":"钭","ken4":"裉","yong2":"喁","biao4":"鳔","chong4":"铳","nv4":"衄","qiong1":"銎","hang4":"沆","nang3":"曩","bu2":"醭","zha5":"馇","ga3":"尕","gen2":"哏","huo1":"锪","kui3":"跬","kao1":"尻","rui2":"蕤","die4":"耋","man1":"颟","quan1":"悛","weng3":"蓊","qiu3":"糗","zen4":"谮","lu5":"氇","tuan4":"彖","zan3":"昝","jiong1":"扃","zun3":"撙","cu2":"徂","pou2":"掊","cuo3":"脞","kuang3":"夼","zang3":"驵","chao4":"耖","yue3":"哕","feng3":"唪","tian4":"掭","diao3":"鸼","gang4":"筻","xiong4":"诇","m2":"呣","undefined5":"澪","de1":"嘚","kei1":"剋","dao2":"捯","den4":"扽","lve4":"圙","xin3":"伈","me5":"么","ba5":"吧","a5":"啊","zi5":"子"};
+</script>
 <script>
 {
 /* ================= Armazenamento =================
@@ -494,16 +507,60 @@ function tones(s) {
   });
 }
 const hasHz = s => /[\u3400-\u9fff]/.test(s);
-function speak(text) {
-  try {
-    const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-CN'; u.rate = 0.85;
-    const vs = speechSynthesis.getVoices();
-    const v = vs.find(v => /^zh(-|_)CN/i.test(v.lang)) || vs.find(v => /^zh/i.test(v.lang));
-    if (v) u.voice = v;
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
-  } catch (e) {}
+/* ---------- Pronúncia ---------- */
+const SYL = new Set(Object.keys(PY2HZ).map(k => k.slice(0, -1)));
+const UNMARK = {};
+for (const [base, ms] of Object.entries(MARKS)) [...ms].forEach((m, i) => UNMARK[m] = [base.toLowerCase(), i + 1]);
+// "nǐ hǎo", "Zhōngguó", "xie4xie5" → "你好", "中国", "谢谢"
+function pinyinToHz(py) {
+  const s = tones(py).toLowerCase().replace(/u:|v/g, 'ü');
+  const out = [];
+  for (const chunk of s.split(/[^a-zü\u00e0-\u01dc]+/).filter(Boolean)) {
+    // separa em sílabas (programação dinâmica: menos sílabas, no máximo 1 tom por sílaba)
+    const L = chunk.length, best = Array(L + 1).fill(null); best[0] = [];
+    for (let i = 0; i < L; i++) {
+      if (!best[i]) continue;
+      for (let j = Math.min(L, i + 7); j > i; j--) {
+        let base = '', tone = 5, marks = 0;
+        for (const ch of chunk.slice(i, j)) { const u = UNMARK[ch]; if (u) { base += u[0]; tone = u[1]; marks++; } else base += ch; }
+        let b = base.replace(/ü/g, 'v');
+        if (marks > 1) continue;
+        if (!SYL.has(b) && b.length > 1 && b.endsWith('r') && SYL.has(b.slice(0, -1))) b = b.slice(0, -1); // erhua
+        if (!SYL.has(b) && !(b === 'r' && i > 0)) continue;
+        const cand = [...best[i], [b, tone]];
+        if (!best[j] || cand.length < best[j].length) best[j] = cand;
+      }
+    }
+    for (const [b, t] of best[L] || []) {
+      if (b === 'r') continue;
+      const prev = out[out.length - 1];
+      let ch = t === 5 && prev && prev.b === b ? prev.ch : PY2HZ[b + t];
+      if (!ch) for (const k of [5, 1, 4, 2, 3]) if ((ch = PY2HZ[b + k])) break;
+      if (ch) out.push({b, ch});
+    }
+  }
+  return out.map(o => o.ch).join('');
 }
+const sayText = n => n.hz || pinyinToHz(n.py) || '';
 const canSpeak = 'speechSynthesis' in window;
+let voices = [];
+const loadVoices = () => { try { voices = speechSynthesis.getVoices(); } catch (e) {} };
+if (canSpeak) { loadVoices(); speechSynthesis.addEventListener?.('voiceschanged', loadVoices); }
+function toast(text) { const t = $('toast'); t.textContent = text; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, 6000); }
+function speak(text) {
+  if (!text) return;
+  if (!canSpeak) return toast('Este navegador não tem leitura em voz alta. Tente no Chrome, Edge ou Safari.');
+  try {
+    loadVoices();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-CN'; u.rate = 0.8;
+    const v = voices.find(v => /^zh(-|_)CN/i.test(v.lang)) || voices.find(v => /^(zh|cmn)/i.test(v.lang));
+    if (v) u.voice = v;
+    else if (voices.length) toast('Não achei uma voz em chinês neste aparelho; a pronúncia pode sair errada. Instale a voz "Chinês (mandarim)" nas configurações de idioma e fala do sistema.');
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch (e) { toast('Não foi possível reproduzir o áudio.'); }
+}
+const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+const sayBtn = (n, cls = '', id = '') => canSpeak && sayText(n) ? `<button type="button" class="say ${cls}" ${id} title="Ouvir pronúncia em mandarim" aria-label="Ouvir pronúncia em mandarim">${ICON}${cls ? '' : 'Ouvir pronúncia (P)'}</button>` : '';
 function flash(el, text, err) { el.textContent = text; el.classList.toggle('err', !!err); clearTimeout(el._t); el._t = setTimeout(() => el.textContent = '', 4000); }
 $('tones-study').innerHTML = $('tones-add').innerHTML;
 
@@ -540,19 +597,20 @@ function renderStudy() {
     : `<div class="front pt">${esc(n.pt)}</div>`;
   const ask = zh ? 'O que significa?' : 'Como se diz em mandarim? Fale em voz alta, com o tom.';
   const ex = n.ex ? `<div class="ex">${esc(n.ex).replace(/^([^—–]+)/, m => hasHz(m) ? `<span lang="zh">${m}</span>` : m)}</div>` : '';
-  const audio = canSpeak && n.hz ? `<button type="button" class="say ghost" id="say">Ouvir pronúncia (P)</button>` : '';
+  const canHear = zh || shown; // no lado PT, o áudio só aparece depois da resposta (senão entrega a resposta)
+  const audio = canHear ? sayBtn(n, '', 'id="say"') : '';
   const ans = shown ? `<div class="ans">
       ${zh ? `<div class="pt">${esc(n.pt)}</div>`
            : (n.hz ? `<div class="hzb" lang="zh">${esc(n.hz)}</div>` : '') + (n.py ? `<div class="py">${esc(n.py)}</div>` : '')}
-      ${ex}${audio}
+      ${ex}${zh ? '' : audio}
     </div>` : '';
   const names = ['Errei', 'Difícil', 'Bom', 'Fácil'];
   const btns = shown
     ? `<div class="grades">${names.map((nm, g) => `<button type="button" class="g${g}" data-g="${g}">${nm}<small>${label(c, g, now)}</small></button>`).join('')}</div>
-       <div class="keys">Atalhos: 1 Errei · 2 Difícil · 3 Bom · 4 Fácil · Ctrl+Z desfazer</div>`
-    : `<button type="button" class="pri reveal" id="reveal">Mostrar resposta</button><div class="keys">Atalho: espaço ou Enter</div>`;
+       <div class="keys">Atalhos: 1 Errei · 2 Difícil · 3 Bom · 4 Fácil · P ouvir · Ctrl+Z desfazer</div>`
+    : `<button type="button" class="pri reveal" id="reveal">Mostrar resposta</button><div class="keys">Atalho: espaço ou Enter${zh ? ' · P ouvir' : ''}</div>`;
   stage.innerHTML = `<div class="card"><div class="tag"><span style="color:var(--${STCOLOR[st]})">${ST[st]}</span><span class="side">${SIDE[c.dir]}</span></div>
-    ${shown ? '' : `<div class="ask">${ask}</div>`}${front}${ans}</div>${btns}`;
+    ${shown ? '' : `<div class="ask">${ask}</div>`}${front}${zh ? audio : ''}${ans}</div>${btns}`;
 }
 function answer(g) {
   if (!cur || !shown) return;
@@ -578,7 +636,7 @@ $('stage').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'reveal') { shown = true; renderStudy(); $('stage').querySelector('[data-g="2"]')?.focus({preventScroll: true}); }
   else if (b.dataset.go) location.hash = b.dataset.go;
-  else if (b.id === 'say') speak(N(cur).hz);
+  else if (b.id === 'say') speak(sayText(N(cur)));
   else if (b.dataset.g) answer(+b.dataset.g);
 });
 $('undo').onclick = undo;
@@ -588,7 +646,7 @@ document.addEventListener('keydown', e => {
   if (!cur) return;
   if (!shown && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); shown = true; renderStudy(); return; }
   if (shown && /^[1-4]$/.test(e.key)) { e.preventDefault(); answer(+e.key - 1); }
-  if (shown && (e.key === 'p' || e.key === 'P') && N(cur).hz) speak(N(cur).hz);
+  if ((e.key === 'p' || e.key === 'P') && (shown || cur.dir === 'zh')) speak(sayText(N(cur)));
 });
 
 /* ================= Tela: Adicionar ================= */
@@ -676,10 +734,10 @@ function renderCards() {
     : srt === 'lapses' ? (a, b) => b.lapses - a.lapses
     : srt === 'py' ? (a, b) => norm(N(a).py).localeCompare(norm(N(b).py)) || (a.dir === 'zh' ? -1 : 1)
     : (a, b) => dueKey(a) - dueKey(b));
-  $('tbl').innerHTML = list.length ? `<table class="stack"><thead><tr>
+  $('tbl').innerHTML = list.length ? `<div class="scroll"><table class="stack"><thead><tr>
       <th>Pinyin</th><th>Hanzi</th><th>Significado</th><th>Lado</th><th>Status</th><th>Próxima revisão</th><th>Intervalo</th><th>Facilidade</th><th>Revisões / erros</th><th></th></tr></thead><tbody>
     ${list.map(c => { const s = statusOf(c), n = N(c); return `<tr>
-      <td class="py">${esc(n.py)}</td><td class="hz" lang="zh">${esc(n.hz)}</td><td>${esc(n.pt)}</td>
+      <td class="py"><span class="pyw">${esc(n.py)}${sayBtn(n, 'mini', `data-a="say" data-id="${c.id}"`)}</span></td><td class="hz" lang="zh">${esc(n.hz)}</td><td>${esc(n.pt)}</td>
       <td class="sd">${SIDE[c.dir]}</td>
       <td><span class="st s-${s}">${ST[s]}</span></td>
       <td class="when">${whenCell(c, now, q.plan)}</td>
@@ -687,7 +745,7 @@ function renderCards() {
       <td>${c.state === 'new' ? '' : Math.round(c.ease * 100) + '%'}</td>
       <td>${c.reps ? c.reps + ' / ' + c.lapses : ''}</td>
       <td class="acts"><button type="button" data-a="edit" data-id="${c.id}">Editar</button> <button type="button" data-a="reset" data-id="${c.id}" ${c.state === 'new' ? 'hidden' : ''}>Zerar</button> <button type="button" data-a="del" data-id="${c.id}" title="Exclui a palavra e os seus 2 cards">Excluir</button></td>
-    </tr>`; }).join('')}</tbody></table>`
+    </tr>`; }).join('')}</tbody></table></div>`
     : `<p class="empty">${total ? 'Nenhum card com esses filtros.' : 'Nenhuma palavra ainda. <a href="#adicionar">Adicione a primeira</a>.'}</p>`;
   $('lim').value = db.newPerDay;
 }
@@ -697,6 +755,7 @@ $('tbl').addEventListener('click', e => {
   const b = e.target.closest('button[data-a]'); if (!b) return;
   const c = db.cards.find(x => x.id === b.dataset.id); if (!c) return;
   const a = b.dataset.a, n = N(c);
+  if (a === 'say') return speak(sayText(n));
   if (a === 'edit') {
     $('f-id').value = c.note; $('f-hz').value = n.hz; $('f-py').value = n.py; $('f-pt').value = n.pt; $('f-ex').value = n.ex;
     $('form-title').textContent = 'Editar palavra'; $('f-save').textContent = 'Salvar alterações'; $('f-cancel').hidden = false;
