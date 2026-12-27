@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flashcards de mandarim</title>
-<meta name="claude:search" content="App de flashcards para aprender mandarim com repetição espaçada no estilo Anki. Cada palavra vira dois cards, mandarim para português e português para mandarim; o hanzi é opcional, então dá para estudar só pinyin e pronúncia. Os dados ficam no banco de dados da conta Claude de quem usa, privados, e sincronizam entre aparelhos. Tem aba de estatísticas com gráficos de acertos por dia, previsão de revisões, calendário de estudo e palavras mais erradas. Tem botão de pronúncia com a voz em chinês do aparelho (com escolha de voz e velocidade), legenda dos quatro tons e do tom neutro, adição em lote e uma tela que lista cada card com status (novo, aprendendo, revisão, reaprendendo) e a data da próxima revisão. Visual em vermelho chinês sobre branco.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;700&display=swap" rel="stylesheet">
@@ -160,6 +159,14 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 .sync[data-s=error],.sync[data-s=offline]{background:#fff;color:#c8102e}
 .sync[hidden]{display:none}
 @media(max-width:560px){h1 small{display:none}h1{white-space:nowrap}}
+#login{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+#login[hidden]{display:none}
+#login form{width:100%;max-width:380px;display:grid;gap:12px}
+#login .logo{font:700 44px/1 'Noto Serif SC',serif;color:var(--red);text-align:center}
+#login h2{margin:0;text-align:center;font-size:20px}
+#login p{margin:0;color:var(--soft);text-align:center;font-size:14px}
+#login .msg{min-height:1.4em;text-align:center}
+body.locked header,body.locked main{visibility:hidden}
 .cloudbar{border:2px solid var(--red);border-radius:16px;padding:16px 18px;margin:0 0 20px;background:var(--panel)}
 .cloudbar[hidden]{display:none}
 .cloudbar h3{margin:0 0 4px;font-size:18px}
@@ -228,7 +235,21 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
-<body>
+<body class="locked">
+<div id="login" hidden>
+  <form id="login-f" autocomplete="on">
+    <div class="logo">汉字卡</div>
+    <h2>Flashcards de mandarim</h2>
+    <p>Entre com o e-mail e a senha cadastrados no Firebase.</p>
+    <label class="note" for="l-email">E-mail</label>
+    <input id="l-email" type="email" autocomplete="username" required>
+    <label class="note" for="l-pass">Senha</label>
+    <input id="l-pass" type="password" autocomplete="current-password" required>
+    <button class="pri" type="submit" id="l-go">Entrar</button>
+    <button class="ghost" type="button" id="l-reset">Esqueci a senha</button>
+    <span class="msg" id="l-msg" role="status"></span>
+  </form>
+</div>
 <header>
   <div class="bar">
     <h1>汉字卡 <small>Flashcards de mandarim</small> <span class="sync" id="sync" role="status" hidden></span></h1>
@@ -382,6 +403,11 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
           <label class="note" for="lim">Cards novos por dia</label>
           <input id="lim" type="number" min="0" max="200" style="max-width:140px">
           <p class="note">Cada palavra tem 2 cards, e o segundo lado só aparece no dia seguinte ao primeiro, para não ficar fácil demais. 30 cards novos por dia ≈ 15 palavras novas por dia.</p>
+        </div>
+        <div class="box">
+          <h3>Conta</h3>
+          <p class="note" id="acct">Você está conectado.</p>
+          <div class="row"><button id="logout" type="button">Sair desta conta</button></div>
         </div>
         <div class="box">
           <h3 id="backupbox">Backup</h3>
@@ -985,7 +1011,6 @@ $('imp-go').onclick = () => {
     undoStack = []; cur = null; renderCards(); flash($('imp-msg'), 'Backup restaurado.');
   } catch (e) { flash($('imp-msg'), 'Esse texto não é um backup válido.', true); }
 };
-addEventListener('claude:export', e => e.detail.setRows('#tbl', db.cards.map(c => { const n = N(c); return {Pinyin: n.py, Hanzi: n.hz, Significado: n.pt, Exemplo: n.ex, Lado: SIDE[c.dir], Status: ST[statusOf(c)], 'Próxima revisão': c.state === 'new' ? 'fila de novos' : fmtDate(c.due) + (c.state === 'review' ? '' : ' ' + fmtTime(c.due)), 'Intervalo (dias)': c.ivl, Facilidade: Math.round(c.ease * 100) + '%', Revisões: c.reps, Erros: c.lapses}; })));
 
 /* ================= Histórico de respostas =================
    db.hist['AAAA-MM-DD'] = {n: respostas, ok: acertos, g: [errei, difícil, bom, fácil], zh: [n, ok], pt: [n, ok]}
@@ -1159,11 +1184,11 @@ document.querySelectorAll('[data-days]').forEach(b => b.onclick = () => { db.sta
   addEventListener('scroll', () => tip.hidden = true, {passive: true});
 }
 
-/* ================= Nuvem: banco de dados do Claude =================
-   Os dados ficam na área privada do usuário no banco do artifact:
-     data/users/<id>/meta               → configurações + histórico (log, hist)
-     data/users/<id>/meta/notes/<nota>  → uma palavra com os seus 2 cards
-   Ninguém além do próprio usuário lê essa área (nem quem tiver o link).
+/* ================= Nuvem: Firebase (Firestore + login) =================
+   Os dados ficam no Firestore, na área do usuário logado:
+     users/<uid>/app/meta     → configurações + histórico (log, hist)
+     users/<uid>/notes/<nota> → uma palavra com os seus 2 cards
+   As regras do Firestore só deixam cada usuário ler e gravar a própria área.
    O navegador guarda uma cópia (localStorage) para abrir rápido e funcionar sem conexão. */
 const C = {state: 'local', uid: null, metaRef: null, notesRef: null, linked: false, first: false,
   gotMeta: false, gotNotes: false, rMeta: null, rNotes: null, pushed: new Map(), metaPrev: null,
@@ -1182,7 +1207,7 @@ function setSync(st, txt) {
   el.textContent = txt || (st === 'saving' && C.total > 3 ? `Salvando… ${C.done}/${C.total}` : SYNC_TXT[st]);
   const cloudOn = ['on', 'saving', 'error', 'offline'].includes(st);
   $('bk-note').textContent = cloudOn
-    ? 'Seus dados ficam no banco de dados da sua conta Claude e aparecem em qualquer aparelho em que você abrir este app. O backup é uma cópia extra, se quiser guardar.'
+    ? 'Seus dados ficam no banco de dados (Firebase) e aparecem em qualquer aparelho em que você abrir este app. O backup é uma cópia extra, se quiser guardar.'
     : 'O progresso fica salvo neste navegador. Copie o backup de vez em quando para não perder se limpar os dados do navegador ou trocar de aparelho.';
 }
 // documentos que representam o estado atual
@@ -1355,20 +1380,91 @@ $('cb-zero').onclick = e => {
   rebuild(new Map(), {newPerDay: db.newPerDay, rate: db.rate, statsDays: db.statsDays, sample: false, log: {}, hist: {}});
   goCloud();
 };
+const FIREBASE = {
+  apiKey: 'AIzaSyBm0uA2-wySvpAqt6IShIB2oJGRWQ5xmXU',
+  authDomain: 'flash-cards-mandarim.firebaseapp.com',
+  projectId: 'flash-cards-mandarim',
+  storageBucket: 'flash-cards-mandarim.firebasestorage.app',
+  messagingSenderId: '85157199884',
+  appId: '1:85157199884:web:ccf618014cc9c240606e29'
+};
+const AUTH_ERR = {'auth/invalid-credential': 'E-mail ou senha incorretos.', 'auth/wrong-password': 'E-mail ou senha incorretos.', 'auth/user-not-found': 'E-mail ou senha incorretos.',
+  'auth/invalid-email': 'Esse e-mail não é válido.', 'auth/too-many-requests': 'Muitas tentativas. Espere alguns minutos e tente de novo.',
+  'auth/network-request-failed': 'Sem conexão com a internet.', 'auth/user-disabled': 'Esta conta foi desativada.'};
+// Firestore → mesma interface usada pela sincronização (doc/collection, set/update/delete/onSnapshot)
+function wrapStore(F, fs) {
+  const norm = e => ({code: String(e?.code || 'unavailable').replace(/-/g, '_'), message: e?.message || ''});
+  const call = p => p.catch(e => { throw norm(e); });
+  const docApi = ref => ({
+    set: d => call(F.setDoc(ref, d)),
+    update: d => call(F.setDoc(ref, d, {merge: true})),
+    delete: () => call(F.deleteDoc(ref)),
+    onSnapshot: (next, err) => F.onSnapshot(ref, {includeMetadataChanges: true},
+      sn => next({id: sn.id, exists: sn.exists(), data: () => sn.data(), metadata: sn.metadata}), e => err?.(norm(e)))
+  });
+  return {
+    doc: path => docApi(F.doc(fs, path)),
+    collection: path => ({
+      doc: id => docApi(F.doc(fs, path + '/' + id)),
+      onSnapshot: (next, err) => F.onSnapshot(F.collection(fs, path), {includeMetadataChanges: true}, next, e => err?.(norm(e)))
+    })
+  };
+}
+let FB = null;
+function showLogin(msg) {
+  document.body.classList.add('locked'); $('login').hidden = false;
+  $('l-msg').textContent = msg || ''; $('l-msg').classList.toggle('err', !!msg);
+  setTimeout(() => $(($('l-email').value ? 'l-pass' : 'l-email')).focus(), 0);
+}
+function unlock() { document.body.classList.remove('locked'); $('login').hidden = true; }
+$('login-f').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!FB) return;
+  $('l-go').disabled = true; $('l-msg').classList.remove('err'); $('l-msg').textContent = 'Entrando…';
+  try { await FB.F.signInWithEmailAndPassword(FB.auth, $('l-email').value.trim(), $('l-pass').value); $('l-pass').value = ''; }
+  catch (err) { $('l-msg').classList.add('err'); $('l-msg').textContent = AUTH_ERR[err.code] || 'Não deu para entrar (' + (err.code || 'erro') + ').'; }
+  $('l-go').disabled = false;
+});
+$('l-reset').onclick = async () => {
+  const email = $('l-email').value.trim();
+  if (!email) { $('l-msg').classList.add('err'); $('l-msg').textContent = 'Digite seu e-mail acima e clique de novo.'; $('l-email').focus(); return; }
+  try { await FB.F.sendPasswordResetEmail(FB.auth, email); $('l-msg').classList.remove('err'); $('l-msg').textContent = 'Se esse e-mail estiver cadastrado, chega um link para criar uma nova senha.'; }
+  catch (err) { $('l-msg').classList.add('err'); $('l-msg').textContent = AUTH_ERR[err.code] || 'Não deu para enviar o e-mail.'; }
+};
+$('logout').onclick = async e => {
+  const b = e.currentTarget;
+  if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sair e apagar a cópia deste navegador?'; return; }
+  try { await FB?.F.signOut(FB.auth); } catch (err) {}
+  try { localStorage.removeItem(KEY); } catch (err) {}
+  location.hash = ''; location.reload();
+};
 async function startCloud() {
-  const use = self.claude?.use;
-  if (typeof use !== 'function') { setSync('local'); return; }
   setSync('loading');
-  let user = null, store = null;
-  try { [user, store] = await Promise.all([use('user'), use('db')]); } catch (e) {}
-  const id = user ? await user.id().catch(() => null) : null;
-  if (!store || !id) { setSync('local', 'Salvo só neste navegador'); return; }
+  let F;
+  try { F = await import('./vendor/firebase.js'); }
+  catch (e) { unlock(); setSync('local', 'Sem conexão: usando os dados deste navegador'); return; }
+  const app = F.initializeApp(FIREBASE);
+  const auth = F.getAuth(app);
+  const fs = F.initializeFirestore(app, {ignoreUndefinedProperties: true});
+  FB = {F, auth, fs};
+  F.onAuthStateChanged(auth, user => {
+    if (!user) { showLogin(); return; }
+    if (C.uid && C.uid !== user.uid) { location.reload(); return; }
+    if (C.uid) return;
+    // outra pessoa logou neste navegador: não mistura dados
+    if (db.cloud && db.cloud !== user.uid) { rebuild(new Map(), {sample: false, log: {}, hist: {}}); saveLocal(); }
+    $('acct').textContent = 'Conectado como ' + (user.email || 'usuário') + '.';
+    unlock(); route();
+    syncWith(wrapStore(F, fs), user.uid);
+  });
+}
+function syncWith(store, id) {
   C.uid = id; C.linked = db.cloud === id;
-  C.metaRef = store.doc('data/users/' + id + '/meta');
-  C.notesRef = C.metaRef.collection('notes');
+  C.metaRef = store.doc('users/' + id + '/app/meta');
+  C.notesRef = store.collection('users/' + id + '/notes');
   C.loadTimer = setTimeout(() => { if (!C.first) setSync('offline', 'Sem conexão com a nuvem: usando os dados deste navegador'); }, 10000);
   const ready = () => { if (C.first || !C.gotMeta || !C.gotNotes) return; C.first = true; firstSync(); };
-  const fail = e => { clearTimeout(C.loadTimer); setSync('offline', e?.code === 'revoked' ? 'Nuvem indisponível: usando os dados deste navegador' : 'Sem conexão com a nuvem'); };
+  const fail = e => { clearTimeout(C.loadTimer); setSync('offline', e?.code === 'permission_denied' ? 'Sem permissão no banco: confira as regras do Firestore' : 'Sem conexão com a nuvem'); };
   C.metaRef.onSnapshot(sn => {
     if (sn.metadata.fromCache && !C.first) return;
     C.rMeta = sn.exists ? sn.data() : null; C.gotMeta = true;
@@ -1405,6 +1501,5 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) rout
 load(); saveLocal(); route(); startCloud();
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#f-hz,#f-py,#f-pt,#f-ex,#bulk,#q').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
