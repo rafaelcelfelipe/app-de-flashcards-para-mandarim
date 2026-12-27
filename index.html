@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flashcards de mandarim</title>
-<meta name="claude:search" content="App de flashcards para aprender mandarim com repetição espaçada no estilo Anki. Cada palavra vira dois cards, mandarim para português e português para mandarim; o hanzi é opcional, então dá para estudar só pinyin e pronúncia. Tem aba de estatísticas com gráficos de acertos por dia, previsão de revisões, calendário de estudo e palavras mais erradas. Tem botão de pronúncia com a voz em chinês do aparelho (com escolha de voz e velocidade), legenda dos quatro tons e do tom neutro, adição em lote e uma tela que lista cada card com status (novo, aprendendo, revisão, reaprendendo) e a data da próxima revisão. Visual em vermelho chinês sobre branco.">
+<meta name="claude:search" content="App de flashcards para aprender mandarim com repetição espaçada no estilo Anki. Cada palavra vira dois cards, mandarim para português e português para mandarim; o hanzi é opcional, então dá para estudar só pinyin e pronúncia. Os dados ficam no banco de dados da conta Claude de quem usa, privados, e sincronizam entre aparelhos. Tem aba de estatísticas com gráficos de acertos por dia, previsão de revisões, calendário de estudo e palavras mais erradas. Tem botão de pronúncia com a voz em chinês do aparelho (com escolha de voz e velocidade), legenda dos quatro tons e do tom neutro, adição em lote e uma tela que lista cada card com status (novo, aprendendo, revisão, reaprendendo) e a data da próxima revisão. Visual em vermelho chinês sobre branco.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;700&display=swap" rel="stylesheet">
@@ -155,6 +155,16 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
   .stack td:empty{display:none}
   h2{font-size:26px}.grades button{font-size:14px}
 }
+/* nuvem */
+.sync{font:500 12px/1.4 Inter,sans-serif;padding:3px 10px;border-radius:99px;background:#ffffff26;color:#fff;align-self:center;white-space:nowrap;letter-spacing:0}
+.sync[data-s=error],.sync[data-s=offline]{background:#fff;color:#c8102e}
+.sync[hidden]{display:none}
+@media(max-width:560px){h1 small{display:none}h1{white-space:nowrap}}
+.cloudbar{border:2px solid var(--red);border-radius:16px;padding:16px 18px;margin:0 0 20px;background:var(--panel)}
+.cloudbar[hidden]{display:none}
+.cloudbar h3{margin:0 0 4px;font-size:18px}
+.cloudbar p{margin:0;color:var(--soft);font-size:15px}
+.cloudbar .row{margin-top:12px}
 /* estatísticas */
 :root{--ok:light-dark(#2457c5,#5b8cf0);--bad:var(--red);--unk:light-dark(#cfc4c5,#5a4a4d)}
 .seg-btns{display:inline-flex;border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px;background:var(--panel)}
@@ -221,7 +231,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 <body>
 <header>
   <div class="bar">
-    <h1>汉字卡 <small>Flashcards de mandarim</small></h1>
+    <h1>汉字卡 <small>Flashcards de mandarim</small> <span class="sync" id="sync" role="status" hidden></span></h1>
     <nav>
       <a href="#estudar" data-v="estudar">Estudar</a>
       <a href="#adicionar" data-v="adicionar">Adicionar</a>
@@ -232,6 +242,16 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 </header>
 
 <main>
+  <div class="cloudbar" id="cloudbar" hidden>
+    <h3>Seu banco de dados na nuvem está vazio</h3>
+    <p id="cb-text"></p>
+    <div class="row">
+      <button type="button" class="pri" id="cb-up">Enviar estes dados para a nuvem</button>
+      <button type="button" id="cb-bk">Restaurar de um backup</button>
+      <button type="button" class="ghost" id="cb-zero">Começar do zero</button>
+      <span class="msg" id="cb-msg" role="status"></span>
+    </div>
+  </div>
   <!-- ESTUDAR -->
   <section id="v-estudar">
     <div class="counts">
@@ -364,8 +384,8 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
           <p class="note">Cada palavra tem 2 cards, e o segundo lado só aparece no dia seguinte ao primeiro, para não ficar fácil demais. 30 cards novos por dia ≈ 15 palavras novas por dia.</p>
         </div>
         <div class="box">
-          <h3>Backup</h3>
-          <p class="note">O progresso fica salvo neste navegador. Copie o backup de vez em quando para não perder se limpar os dados do navegador ou trocar de aparelho.</p>
+          <h3 id="backupbox">Backup</h3>
+          <p class="note" id="bk-note">O progresso fica salvo neste navegador. Copie o backup de vez em quando para não perder se limpar os dados do navegador ou trocar de aparelho.</p>
           <div class="row" style="margin-top:6px">
             <button id="exp" type="button">Copiar backup</button>
             <span class="msg" id="exp-msg" role="status"></span>
@@ -522,10 +542,11 @@ function load() {
   if (!db.lim30) { if (db.newPerDay === 15) db.newPerDay = 30; db.lim30 = true; }
   index();
 }
-function save() {
+function saveLocal() {
   try { localStorage.setItem(KEY, JSON.stringify(db)); storageOk = true; }
   catch (e) { storageOk = false; }
 }
+function save() { saveLocal(); cloudPush(); }
 const N = c => NOTE.get(c.note) || {hz: '', py: '', pt: '', ex: ''};
 
 /* ================= Datas ================= */
@@ -616,7 +637,7 @@ function newPlan(now = Date.now()) {
   }
   return plan;
 }
-function queue(now = Date.now()) {
+function queue_(now = Date.now()) {
   const touched = touchedToday(now);
   const sib = c => touched.has(c.note) && touched.get(c.note) !== c.id;
   const lrn = db.cards.filter(c => c.state === 'learning' || c.state === 'relearning');
@@ -740,7 +761,7 @@ let cur = null, shown = false, undoStack = [];
 const STCOLOR = {new: 'blue', learning: 'red', relearning: 'gold', young: 'jade', mature: 'jade'};
 function renderStudy() {
   const now = Date.now();
-  const q = queue(now);
+  const q = queue_(now);
   $('n-new').textContent = q.nNew; $('n-lrn').textContent = q.nLrn; $('n-rev').textContent = q.nRev;
   $('undo').disabled = !undoStack.length;
   const stage = $('stage');
@@ -833,7 +854,7 @@ $('form').addEventListener('submit', e => {
   const id = $('f-id').value;
   if (id) {
     const n = NOTE.get(id);
-    if (n) Object.assign(n, {hz, py, pt, ex});
+    if (n) Object.assign(n, {hz, py, pt, ex, mod: Date.now()});
     save(); resetForm(); location.hash = 'cards'; return;
   }
   const key = (hz || py).toLowerCase();
@@ -882,7 +903,7 @@ function renderCards() {
   const cnt = {new: 0, learning: 0, relearning: 0, young: 0, mature: 0};
   db.cards.forEach(c => cnt[statusOf(c)]++);
   const total = db.cards.length;
-  const q = queue(now);
+  const q = queue_(now);
   $('cards-title').textContent = `Meus cards (${db.notes.length} palavras · ${total} cards)`;
   $('cards-sub').textContent = total ? `Para hoje: ${q.nRev} revisões, ${q.nLrn} em aprendizado e ${q.nNew} novos.` + (db.sample ? ' As 10 primeiras palavras são exemplos para você começar; apague as que não quiser.' : '') : 'Nenhuma palavra ainda.';
   if (!storageOk) $('cards-sub').textContent += ' Atenção: este navegador não está deixando salvar dados; o progresso se perde ao fechar.';
@@ -938,7 +959,7 @@ $('tbl').addEventListener('click', e => {
     return;
   }
   if (a === 'del') { db.cards = db.cards.filter(x => x.note !== c.note); db.notes = db.notes.filter(x => x.id !== c.note); index(); }
-  if (a === 'reset') Object.assign(c, {state: 'new', step: 0, ivl: 0, ease: 2.5, due: 0, reps: 0, lapses: 0, added: Date.now(), last: 0});
+  if (a === 'reset') Object.assign(c, {state: 'new', step: 0, ivl: 0, ease: 2.5, due: 0, reps: 0, lapses: 0, added: Date.now(), last: 0, mod: Date.now()});
   save(); renderCards();
 });
 $('voice').addEventListener('change', e => { db.voice = e.target.value; save(); speak('你好，很高兴认识你。'); });
@@ -957,8 +978,10 @@ $('imp-go').onclick = () => {
     if (!d || !Array.isArray(d.cards)) throw 0;
     d = migrate(d);
     if (!$('imp-go').dataset.sure) { $('imp-go').dataset.sure = 1; $('imp-go').textContent = `Substituir tudo por ${d.notes.length} palavras?`; return; }
-    db = d; db.log ||= {}; db.newPerDay ??= 30; index();
-    save(); $('imp').value = ''; delete $('imp-go').dataset.sure; $('imp-go').textContent = 'Restaurar backup';
+    const voice = db.voice, cloudId = db.cloud;
+    db = d; db.log ||= {}; db.hist ||= {}; db.newPerDay ??= 30; db.voice = voice; db.cloud = cloudId; index();
+    if (C.state === 'empty') goCloud(); else save();
+    $('imp').value = ''; delete $('imp-go').dataset.sure; $('imp-go').textContent = 'Restaurar backup';
     undoStack = []; cur = null; renderCards(); flash($('imp-msg'), 'Backup restaurado.');
   } catch (e) { flash($('imp-msg'), 'Esse texto não é um backup válido.', true); }
 };
@@ -1136,11 +1159,235 @@ document.querySelectorAll('[data-days]').forEach(b => b.onclick = () => { db.sta
   addEventListener('scroll', () => tip.hidden = true, {passive: true});
 }
 
+/* ================= Nuvem: banco de dados do Claude =================
+   Os dados ficam na área privada do usuário no banco do artifact:
+     data/users/<id>/meta               → configurações + histórico (log, hist)
+     data/users/<id>/meta/notes/<nota>  → uma palavra com os seus 2 cards
+   Ninguém além do próprio usuário lê essa área (nem quem tiver o link).
+   O navegador guarda uma cópia (localStorage) para abrir rápido e funcionar sem conexão. */
+const C = {state: 'local', uid: null, metaRef: null, notesRef: null, linked: false, first: false,
+  gotMeta: false, gotNotes: false, rMeta: null, rNotes: null, pushed: new Map(), metaPrev: null,
+  timer: 0, chain: Promise.resolve(), total: 0, done: 0, loadTimer: 0};
+const META_KEYS = ['newPerDay', 'rate', 'statsDays', 'sample', 'lim30', 'log', 'hist'];
+const SYNC_TXT = {local: 'Salvo só neste navegador', loading: 'Conectando à nuvem…', empty: 'Nuvem vazia', on: 'Salvo na nuvem',
+  saving: 'Salvando…', error: 'Erro ao salvar na nuvem', offline: 'Sem conexão com a nuvem'};
+const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']'
+  : v && typeof v === 'object' ? '{' + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}'
+  : JSON.stringify(v ?? null);
+const clone = v => JSON.parse(JSON.stringify(v));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function setSync(st, txt) {
+  C.state = st;
+  const el = $('sync'); el.hidden = false; el.dataset.s = st;
+  el.textContent = txt || (st === 'saving' && C.total > 3 ? `Salvando… ${C.done}/${C.total}` : SYNC_TXT[st]);
+  const cloudOn = ['on', 'saving', 'error', 'offline'].includes(st);
+  $('bk-note').textContent = cloudOn
+    ? 'Seus dados ficam no banco de dados da sua conta Claude e aparecem em qualquer aparelho em que você abrir este app. O backup é uma cópia extra, se quiser guardar.'
+    : 'O progresso fica salvo neste navegador. Copie o backup de vez em quando para não perder se limpar os dados do navegador ou trocar de aparelho.';
+}
+// documentos que representam o estado atual
+function noteDocs() {
+  const by = new Map(db.notes.map(n => [n.id, []]));
+  db.cards.forEach(c => by.get(c.note)?.push(c));
+  const m = new Map();
+  for (const n of db.notes) m.set(n.id, {hz: n.hz || '', py: n.py || '', pt: n.pt || '', ex: n.ex || '', added: n.added || 0, mod: n.mod || 0,
+    cards: by.get(n.id).sort((a, b) => a.dir < b.dir ? 1 : -1).map(({note, ...c}) => c)});
+  return m;
+}
+const metaDoc = () => Object.fromEntries(META_KEYS.map(k => [k, db[k] ?? null]));
+const score = d => Math.max(d.mod || 0, d.added || 0, ...(d.cards || []).map(c => Math.max(c.last || 0, c.mod || 0)));
+const okId = id => /^[A-Za-z0-9_\-.~:@+]{1,190}$/.test(id) && id !== '.' && id !== '..';
+function putNote(id, d) {
+  dropNote(id);
+  db.notes.push({id, hz: d.hz || '', py: d.py || '', pt: d.pt || '', ex: d.ex || '', added: d.added || 0, mod: d.mod || 0});
+  (d.cards || []).forEach(c => db.cards.push({...c, note: id}));
+}
+function dropNote(id) { db.notes = db.notes.filter(n => n.id !== id); db.cards = db.cards.filter(c => c.note !== id); }
+// dia a dia: fica o registro com mais respostas
+function mergeDays(a = {}, b = {}) {
+  const out = {...a};
+  for (const [k, v] of Object.entries(b || {})) { const n = x => typeof x === 'number' ? x : x?.n ?? 0; if (!(k in out) || n(v) > n(out[k])) out[k] = v; }
+  return out;
+}
+// fila de gravação: uma de cada vez, com novas tentativas quando o serviço pede calma
+function queue(fn, onFail) {
+  C.total++; setSync('saving');
+  C.chain = C.chain.then(async () => {
+    for (let i = 0; ; i++) {
+      try { await fn(); break; }
+      catch (e) {
+        const code = e?.code;
+        if ((code === 'resource_exhausted' && i < 6) || (code === 'unavailable' && i < 2)) { await sleep(800 * (i + 1) + Math.random() * 400); continue; }
+        onFail?.();
+        if (code === 'quota_exceeded') toast('O banco de dados da nuvem está cheio. Apague palavras que não usa mais ou guarde um backup.');
+        throw e;
+      }
+    }
+  }).then(() => { C.done++; if (C.done >= C.total) { C.done = C.total = 0; setSync('on'); } else setSync('saving'); },
+    () => { C.done = C.total = 0; setSync('error'); C.chain = Promise.resolve(); setTimeout(cloudPush, 15000); });
+}
+function cloudPush(now) {
+  if (!['on', 'saving', 'error'].includes(C.state)) return;
+  clearTimeout(C.timer);
+  C.timer = setTimeout(() => {
+    const docs = noteDocs();
+    for (const [id, d] of docs) {
+      if (!okId(id)) continue;
+      const k = canon(d), prev = C.pushed.get(id);
+      if (prev === k) continue;
+      C.pushed.set(id, k);
+      queue(() => C.notesRef.doc(id).set(d), () => C.pushed.delete(id));
+    }
+    for (const id of [...C.pushed.keys()]) if (!docs.has(id)) {
+      const prev = C.pushed.get(id); C.pushed.delete(id);
+      queue(() => C.notesRef.doc(id).delete(), () => C.pushed.set(id, prev));
+    }
+    const m = metaDoc();
+    if (!C.metaPrev) { const snap = clone(m); C.metaPrev = snap; queue(() => C.metaRef.set(m), () => C.metaPrev = null); }
+    else {
+      const diff = {}, prev = C.metaPrev;
+      for (const k of META_KEYS) {
+        if (k === 'log' || k === 'hist') {
+          const ch = {}; for (const [day, v] of Object.entries(m[k] || {})) if (canon(v) !== canon(prev[k]?.[day])) ch[day] = v;
+          if (Object.keys(ch).length) diff[k] = ch;
+        } else if (canon(m[k]) !== canon(prev[k])) diff[k] = m[k];
+      }
+      if (Object.keys(diff).length) { const old = C.metaPrev; C.metaPrev = clone(m); queue(() => C.metaRef.update(diff), () => C.metaPrev = old); }
+    }
+  }, now ? 0 : 500);
+}
+function rebuild(notesMap, meta) {
+  const keep = {voice: db.voice, cloud: C.uid};
+  db = {v: 2, notes: [], cards: [], ...meta, ...keep};
+  db.log ||= {}; db.hist ||= {}; db.newPerDay ??= 30; db.rate ??= 0.9; db.statsDays ??= 30; db.lim30 = true;
+  for (const [id, d] of notesMap) putNote(id, d);
+  index();
+}
+function firstSync() {
+  clearTimeout(C.loadTimer);
+  const docs = C.rNotes.docs;
+  if (!C.rMeta && !docs.length) { showCloudBar(); return; }
+  const remote = new Map(docs.map(d => [d.id, d.data()]));
+  if (!C.linked && localHasData() && !C.choseCloud) { showConflict(remote.size); return; }
+  const local = noteDocs(), result = new Map();
+  for (const [id, d] of remote) { const l = local.get(id); result.set(id, C.linked && l && score(l) > score(d) ? l : d); C.pushed.set(id, canon(d)); }
+  if (C.linked) for (const [id, l] of local) if (!remote.has(id)) result.set(id, l);
+  const rm = C.rMeta || {};
+  const meta = {...metaDoc(), ...Object.fromEntries(Object.entries(rm).filter(([, v]) => v !== null))};
+  if (C.linked) { meta.log = mergeDays(rm.log, db.log); meta.hist = mergeDays(rm.hist, db.hist); }
+  C.metaPrev = C.rMeta ? clone(rm) : null;
+  rebuild(result, meta);
+  saveLocal(); setSync('on'); cloudPush(true); refreshViews(true);
+}
+function onRemoteNotes(q) {
+  let changed = false;
+  const local = noteDocs();
+  for (const ch of q.docChanges()) {
+    const id = ch.doc.id;
+    if (ch.type === 'removed') {
+      if (ch.doc.metadata.hasPendingWrites || !C.pushed.has(id)) continue;
+      C.pushed.delete(id); if (local.has(id)) { dropNote(id); changed = true; }
+      continue;
+    }
+    const d = ch.doc.data(), k = canon(d);
+    if (C.pushed.get(id) === k) continue;
+    C.pushed.set(id, k);
+    const l = local.get(id);
+    if (!l || score(d) >= score(l)) { putNote(id, d); changed = true; }
+  }
+  if (changed) { index(); saveLocal(); refreshViews(); }
+  cloudPush();
+}
+function onRemoteMeta(rm) {
+  if (!rm) return;
+  const prev = C.metaPrev || {};
+  for (const k of META_KEYS) if (k !== 'log' && k !== 'hist' && canon(rm[k]) !== canon(prev[k]) && rm[k] !== null) db[k] = rm[k];
+  db.log = mergeDays(db.log, rm.log); db.hist = mergeDays(db.hist, rm.hist);
+  C.metaPrev = clone(rm);
+  saveLocal(); refreshViews(); cloudPush();
+}
+function refreshViews(force) {
+  if (view === 'estudar' && cur && shown && !force && db.cards.some(c => c.id === cur.id && c.state === cur.state)) {
+    const q = queue_(); $('n-new').textContent = q.nNew; $('n-lrn').textContent = q.nLrn; $('n-rev').textContent = q.nRev; return;
+  }
+  if (force) { cur = null; undoStack = []; }
+  route();
+}
+function localHasData() {
+  const answers = db.cards.reduce((a, c) => a + (c.reps || 0), 0);
+  return answers > 0 || !(db.sample && db.notes.length <= SAMPLE.length);
+}
+function showConflict(nRemote) {
+  setSync('empty', 'Escolha quais dados usar');
+  $('cloudbar').querySelector('h3').textContent = 'A nuvem já tem dados de outro aparelho';
+  $('cb-text').textContent = `Na nuvem: ${plural(nRemote, 'palavra', 'palavras')}. Neste navegador: ${plural(db.notes.length, 'palavra', 'palavras')}. Qual você quer manter? A outra versão é descartada.`;
+  $('cb-up').textContent = 'Usar os da nuvem';
+  $('cb-up').onclick = () => { C.choseCloud = true; $('cloudbar').hidden = true; firstSync(); };
+  $('cb-bk').textContent = 'Substituir a nuvem pelos deste navegador';
+  $('cb-bk').onclick = e => {
+    const b = e.currentTarget;
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = `Apagar os dados da nuvem e enviar estes ${plural(db.notes.length, 'palavra', 'palavras')}?`; return; }
+    goCloud(C.rNotes.docs.map(d => d.id));
+  };
+  $('cb-zero').hidden = true;
+  $('cloudbar').hidden = false;
+}
+function showCloudBar() {
+  setSync('empty');
+  const answers = db.cards.reduce((a, c) => a + (c.reps || 0), 0);
+  const onlySample = db.sample && !answers && db.notes.length <= SAMPLE.length;
+  $('cb-text').textContent = onlySample
+    ? 'Este navegador só tem as palavras de exemplo. Se você tem um backup de outro aparelho, use "Restaurar de um backup". Até escolher, nada é enviado.'
+    : `Este navegador tem ${plural(db.notes.length, 'palavra', 'palavras')} e ${plural(answers, 'resposta', 'respostas')} salvas. Envie para a nuvem para estudar de qualquer aparelho. Até escolher, nada é enviado.`;
+  $('cloudbar').hidden = false;
+}
+function goCloud(staleIds = []) {
+  $('cloudbar').hidden = true;
+  db.cloud = C.uid; C.linked = true; C.metaPrev = null; C.pushed.clear();
+  staleIds.forEach(id => C.pushed.set(id, '?')); // documentos antigos da nuvem que serão apagados
+  saveLocal(); setSync('on'); cloudPush(true); refreshViews(true);
+}
+$('cb-up').onclick = () => goCloud();
+$('cb-bk').onclick = () => { location.hash = 'backup'; };
+$('cb-zero').onclick = e => {
+  const b = e.currentTarget;
+  if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Apagar os dados deste navegador e começar vazio?'; b.classList.add('pri'); return; }
+  rebuild(new Map(), {newPerDay: db.newPerDay, rate: db.rate, statsDays: db.statsDays, sample: false, log: {}, hist: {}});
+  goCloud();
+};
+async function startCloud() {
+  const use = self.claude?.use;
+  if (typeof use !== 'function') { setSync('local'); return; }
+  setSync('loading');
+  let user = null, store = null;
+  try { [user, store] = await Promise.all([use('user'), use('db')]); } catch (e) {}
+  const id = user ? await user.id().catch(() => null) : null;
+  if (!store || !id) { setSync('local', 'Salvo só neste navegador'); return; }
+  C.uid = id; C.linked = db.cloud === id;
+  C.metaRef = store.doc('data/users/' + id + '/meta');
+  C.notesRef = C.metaRef.collection('notes');
+  C.loadTimer = setTimeout(() => { if (!C.first) setSync('offline', 'Sem conexão com a nuvem: usando os dados deste navegador'); }, 10000);
+  const ready = () => { if (C.first || !C.gotMeta || !C.gotNotes) return; C.first = true; firstSync(); };
+  const fail = e => { clearTimeout(C.loadTimer); setSync('offline', e?.code === 'revoked' ? 'Nuvem indisponível: usando os dados deste navegador' : 'Sem conexão com a nuvem'); };
+  C.metaRef.onSnapshot(sn => {
+    if (sn.metadata.fromCache && !C.first) return;
+    C.rMeta = sn.exists ? sn.data() : null; C.gotMeta = true;
+    if (!C.first) return ready();
+    if (C.state !== 'empty' && !sn.metadata.hasPendingWrites) onRemoteMeta(C.rMeta);
+  }, fail);
+  C.notesRef.onSnapshot(q => {
+    if (q.metadata.fromCache && !C.first) return;
+    C.rNotes = q; C.gotNotes = true;
+    if (!C.first) return ready();
+    if (C.state !== 'empty') onRemoteNotes(q);
+  }, fail);
+}
+
 /* ================= Navegação ================= */
 let view = 'estudar';
 function route() {
   const h = location.hash.slice(1);
-  view = h === 'voz' ? 'cards' : ['estudar', 'adicionar', 'cards', 'stats'].includes(h) ? h : 'estudar';
+  view = h === 'voz' || h === 'backup' ? 'cards' : ['estudar', 'adicionar', 'cards', 'stats'].includes(h) ? h : 'estudar';
   $('tip').hidden = true;
   document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== 'v-' + view);
   document.querySelectorAll('nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === view));
@@ -1148,13 +1395,14 @@ function route() {
   if (view === 'cards') renderCards();
   if (view === 'stats') renderStats();
   if (h === 'voz') { $('cfg').open = true; $('voicebox').scrollIntoView({block: 'start'}); }
+  if (h === 'backup') { $('cfg').open = true; $('backupbox').scrollIntoView({block: 'start'}); setTimeout(() => $('imp').focus({preventScroll: true}), 0); }
   if (view === 'adicionar') setTimeout(() => $(($('f-py').value || !$('f-hz').value) ? 'f-py' : 'f-hz').focus({preventScroll: true}), 0);
 }
 addEventListener('hashchange', route);
 addEventListener('storage', e => { if (e.key === KEY) { load(); route(); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) route(); });
 
-load(); save(); route();
+load(); saveLocal(); route(); startCloud();
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#f-hz,#f-py,#f-pt,#f-ex,#bulk,#q').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
