@@ -296,7 +296,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
           <h3>Limite diário</h3>
           <label class="note" for="lim">Cards novos por dia</label>
           <input id="lim" type="number" min="0" max="200" style="max-width:140px">
-          <p class="note">Cada palavra tem 2 cards, e o segundo lado só aparece no dia seguinte ao primeiro, para não ficar fácil demais. 15 cards novos por dia ≈ 7 palavras novas por dia.</p>
+          <p class="note">Cada palavra tem 2 cards, e o segundo lado só aparece no dia seguinte ao primeiro, para não ficar fácil demais. 30 cards novos por dia ≈ 15 palavras novas por dia.</p>
         </div>
         <div class="box">
           <h3>Backup</h3>
@@ -375,7 +375,7 @@ function migrate(d) {
     const other = studied === 'zh' ? 'pt' : 'zh';
     cards.push({...mkCard(c.id, other, c.added), id: c.id + '-' + other});
   }
-  return {v: 2, notes, cards, newPerDay: d.newPerDay ?? 15, log: d.log || {}, sample: d.sample};
+  return {v: 2, notes, cards, newPerDay: d.newPerDay ?? 30, log: d.log || {}, sample: d.sample};
 }
 function load() {
   db = null;
@@ -385,12 +385,14 @@ function load() {
   } catch (e) { storageOk = false; }
   if (db && Array.isArray(db.cards)) db = migrate(db);
   else {
-    db = {v: 2, notes: [], cards: [], newPerDay: 15, log: {}, sample: true};
+    db = {v: 2, notes: [], cards: [], newPerDay: 30, log: {}, sample: true};
     index();
     const t = Date.now();
     SAMPLE.forEach((s, i) => addNote(...s, t + i));
   }
-  db.log ||= {}; db.newPerDay ??= 15; db.rate ??= 0.9; db.v = 2;
+  db.log ||= {}; db.newPerDay ??= 30; db.rate ??= 0.9; db.v = 2;
+  // O padrão subiu de 15 para 30: quem ainda estava no padrão antigo passa para 30 (uma vez só).
+  if (!db.lim30) { if (db.newPerDay === 15) db.newPerDay = 30; db.lim30 = true; }
   index();
 }
 function save() {
@@ -833,7 +835,7 @@ $('imp-go').onclick = () => {
     if (!d || !Array.isArray(d.cards)) throw 0;
     d = migrate(d);
     if (!$('imp-go').dataset.sure) { $('imp-go').dataset.sure = 1; $('imp-go').textContent = `Substituir tudo por ${d.notes.length} palavras?`; return; }
-    db = d; db.log ||= {}; db.newPerDay ??= 15; index();
+    db = d; db.log ||= {}; db.newPerDay ??= 30; index();
     save(); $('imp').value = ''; delete $('imp-go').dataset.sure; $('imp-go').textContent = 'Restaurar backup';
     undoStack = []; cur = null; renderCards(); flash($('imp-msg'), 'Backup restaurado.');
   } catch (e) { flash($('imp-msg'), 'Esse texto não é um backup válido.', true); }
