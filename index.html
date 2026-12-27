@@ -140,13 +140,18 @@ td.sd{font-size:14px;white-space:nowrap}
 .acts{white-space:nowrap}
 .acts button{min-height:36px;padding:4px 10px;font-size:14px}
 .empty{color:var(--soft);padding:24px 0}
+.list{max-height:min(70vh,640px);overflow:auto;border:1px solid var(--line);border-radius:12px;overscroll-behavior:contain}
+.list thead th{position:sticky;top:0;z-index:1;background:var(--bg)}
+.list tr:last-child td{border-bottom:0}
+.list tr{padding-inline:12px}
+.count{font-size:13px;color:var(--soft);margin:-6px 0 8px}
 details{margin-top:28px}
 summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .note{font-size:13px;color:var(--soft)}
 @media(max-width:600px){
   table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
-  .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}
-  .stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft);font:500 13px Inter,sans-serif}
+  .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5rem;text-align:start}
+  .stack td::before{content:attr(data-l);float:inline-start;width:7rem;margin-inline-start:-7.5rem;line-height:1.55;white-space:normal;color:var(--soft);font:500 13px Inter,sans-serif}
   .stack td:empty{display:none}
   h2{font-size:26px}.grades button{font-size:14px}
 }
@@ -775,7 +780,7 @@ function renderCards() {
     : srt === 'lapses' ? (a, b) => b.lapses - a.lapses
     : srt === 'py' ? (a, b) => norm(N(a).py).localeCompare(norm(N(b).py)) || (a.dir === 'zh' ? -1 : 1)
     : (a, b) => dueKey(a) - dueKey(b));
-  $('tbl').innerHTML = list.length ? `<div class="scroll"><table class="stack"><thead><tr>
+  $('tbl').innerHTML = list.length ? `<p class="count">${list.length} ${list.length === 1 ? 'card' : 'cards'}${list.length !== total ? ' de ' + total : ''}</p><div class="scroll list"><table class="stack"><thead><tr>
       <th>Pinyin</th><th>Hanzi</th><th>Significado</th><th>Lado</th><th>Status</th><th>Próxima revisão</th><th>Intervalo</th><th>Facilidade</th><th>Revisões / erros</th><th></th></tr></thead><tbody>
     ${list.map(c => { const s = statusOf(c), n = N(c); return `<tr>
       <td class="py"><span class="pyw">${esc(n.py)}${sayBtn(n, 'mini', `data-a="say" data-id="${c.id}"`)}</span></td><td class="hz" lang="zh">${esc(n.hz)}</td><td>${esc(n.pt)}</td>
